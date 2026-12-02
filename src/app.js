@@ -1,6 +1,6 @@
 "use strict";
 
-let state = null, selectedId = null;
+let state = null, selectedId = null, draft = null;
 const $ = id => document.getElementById(id);
 function send(type, data={}) {
   return new Promise(resolve => {
@@ -9,8 +9,10 @@ function send(type, data={}) {
   });
 }
 function fmt(ms) { const m = Math.floor(ms/60000), h = Math.floor(m/60); return h ? `${h} h ${m%60} min` : `${m} min`; }
+function fmtDelay(ms) { const m = Math.max(0, Math.round(ms/60000)), h = Math.floor(m/60); return h ? `${h} h ${String(m%60).padStart(2,"0")} min` : `${m} min`; }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function clock(ms) { const sec = Math.ceil(ms/1000); return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`; }
+function fmtDate(ts) { return new Date(ts).toLocaleString("fr-FR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }); }
 
 // --- Normalisation des domaines (identique a background.js) ---
 function normalizeDomain(v) {
@@ -25,7 +27,6 @@ function normalizeDomain(v) {
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(s)) return { ok:false };
   return { ok:true, domain:s };
 }
-// Accepte virgules, points-virgules et retours a la ligne.
 function parseDomainList(text) {
   const parts = String(text || "").split(/[,;\n\r]+/);
   const domains = [], errors = [];
@@ -69,8 +70,10 @@ function renderStatus() {
     start.classList.add("hidden");
     p.classList.remove("hidden");
     const left = state.pauseRemainingMs || 0;
+    const msg = state.endMessage && state.endMessage.enabled && String(state.endMessage.text || "").trim();
     p.innerHTML = `<h2>Pause obligatoire</h2><div class="timer">${clock(left)}</div>
       <p>Navigation bloquée. Éloignez-vous de l'écran.</p>
+      ${msg ? `<p class="endmsg">${esc(msg)}</p>` : ""}
       <small>La pause continue même si Chrome est fermé.</small>`;
     setTimeout(refresh, 1000);
     return;
@@ -137,59 +140,198 @@ function renderStats() {
   $("stats").innerHTML = html;
 }
 
-function renderSettings() {
-  const c = $("categorySettings");
-  c.innerHTML = state.categories.map(x => `<div class="settingCard" data-cat="${esc(x.id)}">
-    <div class="row"><label>Nom<input class="cname" value="${esc(x.name)}"></label>
-    <label>Durée par défaut (min)<input class="cminutes" type="number" min="1" value="${x.minutes}"></label>
-    <button class="remove delcat">Supprimer</button></div>
-    <label>Sites bloqués dans cette catégorie (séparés par virgule, point-virgule ou retour à la ligne)
-    <input class="cblocked" value="${esc((x.blocked || []).join(", "))}" placeholder="instagram.com; tiktok.com"></label>
-    <label>Sites autorisés (informatif pour cette version)
-    <input class="callowed" value="${esc((x.allowed || []).join(", "))}" placeholder="exemple.com"></label></div>`).join("");
-  $("quotaSettings").innerHTML = state.quotas.map(q => quotaRow(q)).join("");
-  document.querySelectorAll(".delcat").forEach(b => b.onclick = e => { e.target.closest(".settingCard").remove(); });
-  document.querySelectorAll(".quotaDelete").forEach(b => b.onclick = e => e.target.closest(".quota").remove());
+// ---------------------------------------------------------------------------
+// Parametres : brouillon local puis envoi global au service worker
+// ---------------------------------------------------------------------------
+
+function youtubeOf(v) { return (v === "blocked" || v === "authorized") ? v : "limited"; }
+
+function buildDraft() {
+  draft = {
+    categories: state.categories.map(c => ({
+      id: c.id, name: c.name, minutes: c.minutes,
+      blocked: [...(c.blocked || [])], allowed: [...(c.allowed || [])],
+      youtube: youtubeOf(c.youtube)
+    })),
+    quotas: (state.quotas || []).map(q => ({ ...q })),
+    protection: {
+      enabled: !(state.protection && state.protection.enabled === false),
+      delayHours: Number(state.protection && state.protection.delayHours) || 24
+    },
+    endMessage: {
+      enabled: !!(state.endMessage && state.endMessage.enabled),
+      text: String((state.endMessage && state.endMessage.text) || "")
+    }
+  };
 }
 
-function quotaRow(q = { domain:"", period:"day", minutes:30 }) {
-  return `<div class="quota"><label>Site<input class="qdomain" value="${esc(q.domain)}" placeholder="youtube.com"></label>
-    <label>Période<select class="qperiod">
+function renderSettings() {
+  if (!draft) buildDraft();
+  renderCategoryList();
+  renderBlockingList();
+  renderQuotaList();
+  renderProtection();
+  renderEndMessage();
+  renderPending();
+  $("longBreakAfter").value = state.settings.longBreakAfter || 3;
+  $("longBreakMinutes").value = state.settings.longBreakMinutes || 15;
+}
+
+// --- Bloc 1 : gestion des categories ---
+function renderCategoryList() {
+  const c = $("categorySettings");
+  c.innerHTML = draft.categories.map((x, i) => `<div class="settingCard" data-i="${i}">
+    <div class="row"><label>Nom<input class="cname" data-i="${i}" value="${esc(x.name)}"></label>
+    <label>Durée par défaut (min)<input class="cminutes" data-i="${i}" type="number" min="1" value="${x.minutes}"></label>
+    <button class="remove delcat" data-i="${i}">Supprimer</button></div></div>`).join("");
+  c.querySelectorAll(".cname").forEach(inp => inp.oninput = e => { draft.categories[+e.target.dataset.i].name = e.target.value; });
+  c.querySelectorAll(".cminutes").forEach(inp => inp.oninput = e => { draft.categories[+e.target.dataset.i].minutes = Number(e.target.value) || 30; });
+  c.querySelectorAll(".delcat").forEach(b => b.onclick = e => {
+    draft.categories.splice(+e.target.dataset.i, 1);
+    renderCategoryList(); renderBlockingList();
+  });
+}
+
+// --- Bloc 2 : blocages, autorisations, YouTube ---
+function domainRow(list, idx, catIdx) {
+  return `<span class="chip" data-i="${catIdx}" data-di="${idx}">
+    <input class="chipInput" value="${esc(list[idx])}" data-i="${catIdx}" data-di="${idx}">
+    <button class="chipBtn save" title="Modifier le domaine">✓</button>
+    <button class="chipBtn del" title="Supprimer">×</button></span>`;
+}
+function renderBlockingList() {
+  const c = $("blockingSettings");
+  c.innerHTML = draft.categories.map((x, i) => `<div class="settingCard" data-cat="${esc(x.id)}">
+    <h4 class="catTitle">${esc(x.name)}</h4>
+    <label class="ytRow">YouTube
+      <select class="ytSelect" data-i="${i}">
+        <option value="blocked" ${x.youtube === "blocked" ? "selected" : ""}>Bloqué</option>
+        <option value="limited" ${x.youtube === "limited" ? "selected" : ""}>Limité (sans accueil ni Shorts)</option>
+        <option value="authorized" ${x.youtube === "authorized" ? "selected" : ""}>Autorisé</option>
+      </select></label>
+    <div class="domainGroup"><b>Sites bloqués</b><div class="chips" data-kind="blocked" data-i="${i}">
+      ${x.blocked.map((d, di) => domainRow(x.blocked, di, i)).join("") || '<small class="muted">Aucun site bloqué.</small>'}
+    </div>
+    <div class="addRow"><input class="addBlocked" data-i="${i}" placeholder="ex. instagram.com">
+    <button class="secondary addBlockedBtn" data-i="${i}">Bloquer</button></div></div>
+    <div class="domainGroup"><b>Sites autorisés</b><div class="chips" data-kind="allowed" data-i="${i}">
+      ${x.allowed.map((d, di) => domainRow(x.allowed, di, i)).join("") || '<small class="muted">Aucun site autorisé.</small>'}
+    </div>
+    <div class="addRow"><input class="addAllowed" data-i="${i}" placeholder="ex. exemple.com">
+    <button class="secondary addAllowedBtn" data-i="${i}">Autoriser</button></div></div>
+  </div>`).join("");
+
+  c.querySelectorAll(".ytSelect").forEach(sel => sel.onchange = e => {
+    draft.categories[+e.target.dataset.i].youtube = e.target.value;
+  });
+  c.querySelectorAll(".addBlockedBtn").forEach(b => b.onclick = e => {
+    const i = +e.target.dataset.i;
+    const inp = c.querySelector(`.addBlocked[data-i="${i}"]`);
+    const r = parseDomainList(inp.value);
+    if (r.errors.length) { flash(r.errors[0]); return; }
+    r.domains.forEach(d => { if (!draft.categories[i].blocked.includes(d)) draft.categories[i].blocked.push(d); });
+    inp.value = ""; renderBlockingList();
+  });
+  c.querySelectorAll(".addAllowedBtn").forEach(b => b.onclick = e => {
+    const i = +e.target.dataset.i;
+    const inp = c.querySelector(`.addAllowed[data-i="${i}"]`);
+    const r = parseDomainList(inp.value);
+    if (r.errors.length) { flash(r.errors[0]); return; }
+    r.domains.forEach(d => { if (!draft.categories[i].allowed.includes(d)) draft.categories[i].allowed.push(d); });
+    inp.value = ""; renderBlockingList();
+  });
+  c.querySelectorAll(".chipBtn.del").forEach(b => b.onclick = e => {
+    const chip = e.target.closest(".chip");
+    const i = +chip.dataset.i, di = +chip.dataset.di;
+    const key = chip.closest(".chips").dataset.kind === "blocked" ? "blocked" : "allowed";
+    draft.categories[i][key].splice(di, 1);
+    renderBlockingList();
+  });
+  c.querySelectorAll(".chipBtn.save").forEach(b => b.onclick = e => {
+    const chip = e.target.closest(".chip");
+    const i = +chip.dataset.i, di = +chip.dataset.di;
+    const key = chip.closest(".chips").dataset.kind === "blocked" ? "blocked" : "allowed";
+    const input = chip.querySelector(".chipInput");
+    const r = normalizeDomain(input.value);
+    if (!r.ok) { flash(`« ${input.value} » n'est pas un domaine valide`); return; }
+    const list = draft.categories[i][key];
+    if (!list.includes(r.domain)) list[di] = r.domain;
+    renderBlockingList();
+  });
+}
+
+// --- Bloc 3 : quotas ---
+function renderQuotaList() {
+  const c = $("quotaSettings");
+  c.innerHTML = draft.quotas.map((q, i) => `<div class="quota">
+    <label>Site<input class="qdomain" data-i="${i}" value="${esc(q.domain)}" placeholder="youtube.com"></label>
+    <label>Période<select class="qperiod" data-i="${i}">
       <option value="day" ${q.period === "day" ? "selected" : ""}>Jour</option>
       <option value="week" ${q.period === "week" ? "selected" : ""}>Semaine</option>
       <option value="month" ${q.period === "month" ? "selected" : ""}>Mois</option></select></label>
-    <label>Limite (min)<input class="qminutes" type="number" min="1" value="${q.minutes}"></label>
-    <button class="quotaDelete">Supprimer</button></div>`;
+    <label>Limite (min)<input class="qminutes" data-i="${i}" type="number" min="1" value="${q.minutes}"></label>
+    <button class="quotaDelete" data-i="${i}">Supprimer</button></div>`).join("");
+  c.querySelectorAll(".qdomain").forEach(inp => inp.oninput = e => { draft.quotas[+e.target.dataset.i].domain = e.target.value; });
+  c.querySelectorAll(".qperiod").forEach(sel => sel.onchange = e => { draft.quotas[+e.target.dataset.i].period = e.target.value; });
+  c.querySelectorAll(".qminutes").forEach(inp => inp.oninput = e => { draft.quotas[+e.target.dataset.i].minutes = Number(e.target.value) || 1; });
+  c.querySelectorAll(".quotaDelete").forEach(b => b.onclick = e => {
+    draft.quotas.splice(+e.target.dataset.i, 1); renderQuotaList();
+  });
 }
 
-function collectSettings() {
-  const errors = [];
-  const categories = [...document.querySelectorAll(".settingCard")].map((el, i) => {
-    const name = el.querySelector(".cname").value.trim() || "Nouvelle catégorie";
-    const b = parseDomainList(el.querySelector(".cblocked").value);
-    const a = parseDomainList(el.querySelector(".callowed").value);
-    b.errors.forEach(e => errors.push(`${name} : ${e}`));
-    a.errors.forEach(e => errors.push(`${name} (autorisés) : ${e}`));
-    return {
-      id: el.dataset.cat || `custom${Date.now()}${i}`,
-      name, minutes: Number(el.querySelector(".cminutes").value) || 30,
-      blocked: b.domains, allowed: a.domains, youtube: "configurable"
-    };
-  });
-  const quotas = [...document.querySelectorAll(".quota")].map(el => {
-    const raw = el.querySelector(".qdomain").value;
-    const r = normalizeDomain(raw);
-    if (raw.trim() && !r.ok) errors.push(`Limite : « ${raw.trim()} » n'est pas un domaine valide`);
-    return { domain: r.ok ? r.domain : "", period: el.querySelector(".qperiod").value,
-             minutes: Number(el.querySelector(".qminutes").value) || 1 };
-  }).filter(q => q.domain);
-  const settings = {
-    longBreakAfter: Number($("longBreakAfter").value) || 3,
-    longBreakMinutes: Number($("longBreakMinutes").value) || 15,
-    idleMinutes: 2
-  };
-  return { categories, quotas, settings, errors };
+// --- Bloc 4 : protection et modifications en attente ---
+const DELAY_CHOICES = [1,3,6,12,24,48,72];
+
+function renderProtection() {
+  const p = draft.protection;
+  $("protectionEnabled").checked = p.enabled;
+  const choice = DELAY_CHOICES.includes(p.delayHours) ? String(p.delayHours) : "custom";
+  $("delayChoice").value = choice;
+  $("customDelayWrap").classList.toggle("hidden", choice !== "custom");
+  if (choice === "custom") $("customDelayHours").value = p.delayHours;
 }
+$("protectionEnabled").onchange = e => { if (draft) draft.protection.enabled = e.target.checked; };
+$("delayChoice").onchange = e => {
+  if (!draft) return;
+  const v = e.target.value;
+  $("customDelayWrap").classList.toggle("hidden", v !== "custom");
+  draft.protection.delayHours = v === "custom" ? (Number($("customDelayHours").value) || 24) : Number(v);
+};
+$("customDelayHours").oninput = e => { if (draft) draft.protection.delayHours = Number(e.target.value) || 24; };
+
+function renderPending() {
+  const el = $("pendingList");
+  const list = state.pendingChanges || [];
+  if (!list.length) { el.innerHTML = '<p class="muted">Aucune modification en attente.</p>'; return; }
+  const now = Date.now();
+  el.innerHTML = list.map(pc => `<div class="pendingCard">
+    <b>${esc(pc.label || "Modification")}</b>
+    <div class="pendingVals"><span class="old">${esc(pc.oldLabel || "—")}</span> → <span class="new">${esc(pc.newLabel || "—")}</span></div>
+    <small>Demande : ${fmtDate(pc.requestedAt)} · Application prévue : ${fmtDate(pc.applyAt)}</small>
+    <small class="countdown">Application dans : ${fmtDelay(pc.applyAt - now)}</small>
+    <button class="ghost cancelPending" data-id="${esc(pc.id)}">Annuler la modification</button>
+  </div>`).join("");
+  el.querySelectorAll(".cancelPending").forEach(b => b.onclick = async e => {
+    const r = await send("CANCEL_PENDING", { id: e.target.dataset.id });
+    if (r && r.ok) { state = r.data; draft = null; renderSettings(); flash("Modification annulée — restrictions inchangées."); }
+    else flash("Annulation impossible : " + ((r && r.error) || "erreur"));
+  });
+}
+
+// --- Bloc 5 : message de fin de session ---
+function renderEndMessage() {
+  const em = draft.endMessage;
+  $("endMessageEnabled").checked = em.enabled;
+  $("endMessageText").value = em.text;
+  $("endMessagePreview").textContent = em.enabled ? (em.text || "(message vide)") : "Message personnalisé désactivé — comportement standard.";
+}
+$("endMessageEnabled").onchange = e => { if (draft) { draft.endMessage.enabled = e.target.checked; renderEndMessage(); } };
+$("endMessageText").oninput = e => {
+  if (draft) { draft.endMessage.text = e.target.value;
+    $("endMessagePreview").textContent = draft.endMessage.enabled ? (e.target.value || "(message vide)") : "Message personnalisé désactivé."; }
+};
+
+function flash(msg) { $("settingsMessage").textContent = msg; }
 
 async function refresh() {
   const r = await send("GET_STATE");
@@ -198,6 +340,8 @@ async function refresh() {
     renderCategories();
     renderStatus();
     renderStats();
+    if (!$("settingsPanel").classList.contains("hidden") && !draft) renderPending();
+    else if (!$("settingsPanel").classList.contains("hidden")) renderPending();
   }
 }
 
@@ -217,44 +361,63 @@ $("startBtn").onclick = async () => {
   await refresh();
 };
 
-$("settingsBtn").onclick = () => { $("settingsPanel").classList.remove("hidden"); renderSettings(); };
-$("closeSettings").onclick = () => $("settingsPanel").classList.add("hidden");
+$("settingsBtn").onclick = async () => {
+  $("settingsPanel").classList.remove("hidden");
+  await refresh();
+  draft = null;
+  renderSettings();
+};
+$("closeSettings").onclick = () => { $("settingsPanel").classList.add("hidden"); draft = null; };
 
 $("addCategory").onclick = () => {
-  const el = document.createElement("div");
-  el.className = "settingCard";
-  el.dataset.cat = `custom${Date.now()}`;
-  el.innerHTML = `<div class="row"><label>Nom<input class="cname" value="Nouvelle catégorie"></label>
-    <label>Durée par défaut (min)<input class="cminutes" type="number" value="30"></label>
-    <button class="remove delcat">Supprimer</button></div>
-    <label>Sites bloqués<input class="cblocked"></label><label>Sites autorisés<input class="callowed"></label>`;
-  $("categorySettings").append(el);
-  el.querySelector(".delcat").onclick = () => el.remove();
+  if (!draft) buildDraft();
+  draft.categories.push({ id: `custom${Date.now()}`, name: "Nouvelle catégorie", minutes: 30, blocked: [], allowed: [], youtube: "limited" });
+  renderCategoryList(); renderBlockingList();
 };
 
 $("addQuota").onclick = () => {
-  $("quotaSettings").insertAdjacentHTML("beforeend", quotaRow());
-  $("quotaSettings").lastElementChild.querySelector(".quotaDelete").onclick = e => e.target.closest(".quota").remove();
+  if (!draft) buildDraft();
+  draft.quotas.push({ domain: "", period: "day", minutes: 30 });
+  renderQuotaList();
 };
 
 $("saveSettings").onclick = async () => {
-  const x = collectSettings();
-  if (x.errors.length) {
-    $("settingsMessage").textContent = "Enregistrement refusé, domaines invalides : " + x.errors.join(" ; ");
-    return;
-  }
-  const r = await send("SAVE_SETTINGS", { categories:x.categories, quotas:x.quotas, settings:x.settings });
+  if (!draft) buildDraft();
+  const beforePending = state.pendingChanges || [];
+  const r = await send("SAVE_SETTINGS", {
+    categories: draft.categories.map(c => ({ ...c, blocked: [...c.blocked], allowed: [...c.allowed] })),
+    quotas: draft.quotas.map(q => ({ ...q })),
+    settings: { longBreakAfter: Number($("longBreakAfter").value) || 3, longBreakMinutes: Number($("longBreakMinutes").value) || 15, idleMinutes: 2 },
+    protection: { ...draft.protection },
+    endMessage: { ...draft.endMessage }
+  });
   if (r && r.ok) {
-    const errs = r.data && r.data.errors ? r.data.errors : [];
-    const applied = r.data && r.data.appliedRules !== undefined ? `${r.data.appliedRules} règle(s) de blocage active(s)` : "";
-    $("settingsMessage").textContent = errs.length
-      ? "Paramètres enregistrés avec avertissements : " + errs.join(" ; ")
-      : `Paramètres enregistrés et règles appliquées (${applied}).`;
+    const errs = r.data.errors || [];
+    const sts = r.data.statuses || [];
+    const applied = r.data.appliedRules !== undefined ? `${r.data.appliedRules} règle(s) de blocage active(s)` : "";
+    state = r.data;
+    let html = "";
+    if (errs.length) html += `<p class="message">Attention : ${esc(errs.join(" ; "))}</p>`;
+    if (sts.length) {
+      html += "<h4>Résultat des modifications</h4>" + sts.map(st => {
+        const cls = st.status === "pending" ? "stPending" : "stApplied";
+        const pc = st.status === "pending"
+          ? (state.pendingChanges || []).find(p => p.label === st.label && p.newLabel === st.newLabel && !beforePending.includes(p))
+          : null;
+        const when = pc ? ` — application prévue le ${fmtDate(pc.applyAt)}` : "";
+        const txt = st.status === "pending" ? `en attente${when}` : "appliquée";
+        return `<div class="statusRow ${cls}"><span>${esc(st.label)}${st.newLabel ? ` : ${esc(st.oldLabel || "—")} → ${esc(st.newLabel)}` : ""}</span><b>${txt}</b></div>`;
+      }).join("");
+    }
+    $("settingsStatus").innerHTML = html;
+    flash("Paramètres enregistrés et règles appliquées (" + applied + ").");
+    draft = null;
+    renderSettings();
   } else {
-    $("settingsMessage").textContent = "Erreur d'enregistrement : " + ((r && r.error) || "réponse du service worker absente");
+    flash("Erreur d'enregistrement : " + ((r && r.error) || "réponse du service worker absente"));
   }
-  await refresh();
 };
 
+setInterval(() => { if (!$("settingsPanel").classList.contains("hidden")) renderPending(); }, 30000);
 $("period").onchange = renderStats;
 refresh();

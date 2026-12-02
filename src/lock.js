@@ -22,7 +22,9 @@ function render(phase, s) {
     timer.classList.remove("hidden");
     timer.textContent = clock(s.pauseUntil - Date.now());
     text.textContent = "Toute navigation web est bloquée jusqu'à la fin de la pause. La pause continue même si Chrome est fermé.";
-    reason.textContent = "";
+    const em = s.endMessage;
+    if (em && em.enabled && String(em.text || "").trim()) reason.textContent = String(em.text).slice(0, 300);
+    else reason.textContent = "";
   } else if (s && s.session && s.session.segment === "break") {
     $("lockTitle").textContent = "Pause en cours";
     timer.classList.remove("hidden");

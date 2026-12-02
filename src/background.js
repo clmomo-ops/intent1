@@ -16,8 +16,12 @@ const STATE_KEY = "intentState";
 const LOCK_RULE_ID = 424242;
 const BLOCK_RULE_BASE = 1;
 const MAX_BLOCK_RULES = 500;
+const YT_LIMITED_RULE_ID_HOME = 900001;
+const YT_LIMITED_RULE_ID_SHORTS = 900002;
+const YT_GROUP = ["youtube.com","youtu.be","youtube-nocookie.com","youtubeeducation.com","yt.be"];
+const DELAY_CHOICES = [1,3,6,12,24,48,72];
 const DEFAULT_STATE = {
-  version: 3,
+  version: 4,
   categories: DEFAULT_CATEGORIES,
   quotas: [],
   session: null,
@@ -26,7 +30,10 @@ const DEFAULT_STATE = {
   history: [],
   usage: {},
   usageLast: null,
-  settings: { idleMinutes: 2, longBreakAfter: 3, longBreakMinutes: 15 }
+  settings: { idleMinutes: 2, longBreakAfter: 3, longBreakMinutes: 15 },
+  protection: { enabled: true, delayHours: 24 },
+  endMessage: { enabled: false, text: "" },
+  pendingChanges: []
 };
 
 // ---------------------------------------------------------------------------
@@ -69,18 +76,40 @@ function parseDomainList(text) {
 // Stockage et helpers de temps
 // ---------------------------------------------------------------------------
 
+let reconcilingNow = false;
+
 async function getState() {
   const obj = await chrome.storage.local.get(STATE_KEY);
   const s = obj[STATE_KEY];
   if (!s) return structuredClone(DEFAULT_STATE);
-  // Migration : champ locked introduit en v0.3.0
-  if (typeof s.locked !== "boolean") s.locked = !s.session;
-  if (!s.usage) s.usage = {};
-  if (!s.quotas) s.quotas = [];
-  if (!s.history) s.history = [];
-  if (!s.settings) s.settings = { ...DEFAULT_STATE.settings };
+  let migrated = false;
+  if (typeof s.locked !== "boolean") { s.locked = !s.session; migrated = true; }
+  if (!s.usage) { s.usage = {}; migrated = true; }
+  if (!s.quotas) { s.quotas = []; migrated = true; }
+  if (!s.history) { s.history = []; migrated = true; }
+  if (!s.settings) { s.settings = { ...DEFAULT_STATE.settings }; migrated = true; }
   for (const k of Object.keys(DEFAULT_STATE.settings)) {
-    if (s.settings[k] === undefined) s.settings[k] = DEFAULT_STATE.settings[k];
+    if (s.settings[k] === undefined) { s.settings[k] = DEFAULT_STATE.settings[k]; migrated = true; }
+  }
+  // Migration v0.4.0 : protection, message de fin, modifications en attente
+  if (!s.protection) { s.protection = { ...DEFAULT_STATE.protection }; migrated = true; }
+  if (typeof s.protection.enabled !== "boolean") { s.protection.enabled = true; migrated = true; }
+  if (!Number.isFinite(Number(s.protection.delayHours)) || Number(s.protection.delayHours) < 1) { s.protection.delayHours = 24; migrated = true; }
+  if (!s.endMessage) { s.endMessage = { enabled:false, text:"" }; migrated = true; }
+  if (!Array.isArray(s.pendingChanges)) { s.pendingChanges = []; migrated = true; }
+  // Migration de l'ancien champ youtube (full/configurable) vers les valeurs du selecteur
+  for (const c of s.categories || []) {
+    if (c.youtube === "full") { c.youtube = "authorized"; migrated = true; }
+    else if (c.youtube === "configurable" || !c.youtube) { c.youtube = "limited"; migrated = true; }
+  }
+  if (migrated) await saveState(s);
+  // Application des modifications en attente arrivees a echeance
+  if (!reconcilingNow) {
+    reconcilingNow = true;
+    try {
+      const applied = reconcilePending(s);
+      if (applied.length) { await saveState(s); await applyRules(); }
+    } finally { reconcilingNow = false; }
   }
   return s;
 }
@@ -120,26 +149,6 @@ function expandDomains(set) {
   return out;
 }
 
-// Retourne le domaine bloque correspondant a url, ou null si la navigation
-// est autorisee. Independant de l'origine de la navigation (barre d'adresse,
-// historique, favoris, lien externe).
-function isBlockedUrl(s, url, now=Date.now()) {
-  if (!s || !s.session || !/^https?:/i.test(String(url || ""))) return null;
-  const host = domainOf(url);
-  if (!host) return null;
-  const blocked = new Set();
-  const cat = s.categories.find(c => c.id === s.session.categoryId);
-  (cat && Array.isArray(cat.blocked) ? cat.blocked : []).forEach(d => {
-    const r = normalizeDomain(d);
-    if (r.ok) blocked.add(r.domain);
-  });
-  s.quotas.forEach(q => { if (quotaExceeded(s, q, now)) blocked.add(q.domain); });
-  for (const d of expandDomains(blocked)) {
-    if (matchesDomain(host, d)) return d;
-  }
-  return null;
-}
-
 function usageKey(period, domain, t=Date.now()) {
   return `${period}:${period==="day" ? dayKey(t) : period==="week" ? weekKey(t) : monthKey(t)}:${domain}`;
 }
@@ -171,6 +180,137 @@ function pruneUsage(s, now=Date.now()) {
 }
 
 // ---------------------------------------------------------------------------
+// YouTube : valeurs du selecteur et application reelle
+// ---------------------------------------------------------------------------
+
+function normalizeYoutubeValue(v) {
+  if (v === "blocked" || v === "authorized") return v;
+  return "limited";
+}
+function youtubeRank(v) { return normalizeYoutubeValue(v) === "blocked" ? 2 : normalizeYoutubeValue(v) === "limited" ? 1 : 0; }
+function youtubeLabel(v) {
+  v = normalizeYoutubeValue(v);
+  return v === "blocked" ? "Bloqué" : v === "limited" ? "Limité" : "Autorisé";
+}
+function isYoutubeHost(host) { return YT_GROUP.some(d => matchesDomain(host, d)); }
+
+// ---------------------------------------------------------------------------
+// Protection contre les modifications impulsives
+// ---------------------------------------------------------------------------
+
+function protectionEffectiveOn(s) { return !s.protection || s.protection.enabled !== false; }
+
+function pendingKey(pc) {
+  const t = pc.target || {};
+  return [pc.kind, t.categoryId || "", t.domain || "", (t.oldPeriod || ""), (t.newPeriod || "")].join("|");
+}
+
+// N'applique une modification en attente que si elle assouplit toujours les
+// restrictions effectives. Sinon elle est abandonnee (restriction plus
+// recente conservee).
+function applyPendingChange(s, pc) {
+  const t = pc.target || {};
+  if (pc.kind === "category_blocked_remove") {
+    const cat = s.categories.find(c => c.id === t.categoryId);
+    if (cat && Array.isArray(cat.blocked) && cat.blocked.includes(t.domain)) {
+      cat.blocked = cat.blocked.filter(d => d !== t.domain);
+      return true;
+    }
+    return false;
+  }
+  if (pc.kind === "category_youtube") {
+    const cat = s.categories.find(c => c.id === t.categoryId);
+    // N'applique que si la valeur effective n'a pas change depuis la demande
+    // (une restriction plus recente doit rester en place).
+    if (cat && normalizeYoutubeValue(cat.youtube) === normalizeYoutubeValue(t.oldValue)
+        && youtubeRank(t.value) < youtubeRank(cat.youtube)) {
+      cat.youtube = normalizeYoutubeValue(t.value);
+      return true;
+    }
+    return false;
+  }
+  if (pc.kind === "quota_replace") {
+    const idx = s.quotas.findIndex(q => q.domain === t.domain && q.period === t.oldPeriod);
+    if (idx === -1) return false;
+    const cur = s.quotas[idx], nw = pc.payload && pc.payload.quota;
+    if (!nw) return false;
+    if (Number(cur.minutes) !== Number(t.oldMinutes)) return false;
+    const stricter = Number(nw.minutes) < Number(cur.minutes) || (PERIOD_RANK[nw.period] || 1) > (PERIOD_RANK[cur.period] || 1);
+    if (stricter) return false;
+    s.quotas[idx] = { ...nw };
+    return true;
+  }
+  if (pc.kind === "quota_remove") {
+    const before = s.quotas.length;
+    s.quotas = s.quotas.filter(q => !(q.domain === t.domain && q.period === t.oldPeriod));
+    return s.quotas.length < before;
+  }
+  if (pc.kind === "protection_off") {
+    if (protectionEffectiveOn(s)) { s.protection.enabled = false; return true; }
+    return false;
+  }
+  return false;
+}
+
+function reconcilePending(s, now=Date.now()) {
+  const applied = [];
+  if (!Array.isArray(s.pendingChanges)) s.pendingChanges = [];
+  const still = [];
+  for (const pc of s.pendingChanges) {
+    if (pc.applyAt <= now) {
+      const ok = applyPendingChange(s, pc);
+      if (ok) applied.push(pc);
+    } else still.push(pc);
+  }
+  s.pendingChanges = still;
+  return applied;
+}
+
+function filterStalePending(s) {
+  // Une modification en attente ne doit jamais supprimer une restriction
+  // plus recente : on supprime les attentes devenues non-assouplissantes.
+  s.pendingChanges = s.pendingChanges.filter(pc => {
+    const t = pc.target || {};
+    if (pc.kind === "category_blocked_remove") {
+      const cat = s.categories.find(c => c.id === t.categoryId);
+      return !!(cat && Array.isArray(cat.blocked) && cat.blocked.includes(t.domain));
+    }
+    if (pc.kind === "category_youtube") {
+      const cat = s.categories.find(c => c.id === t.categoryId);
+      return !!(cat && normalizeYoutubeValue(cat.youtube) === normalizeYoutubeValue(t.oldValue)
+        && youtubeRank(t.value) < youtubeRank(cat.youtube));
+    }
+    if (pc.kind === "quota_replace") {
+      const cur = s.quotas.find(q => q.domain === t.domain && q.period === t.oldPeriod);
+      if (!cur) return false;
+      if (Number(cur.minutes) !== Number(t.oldMinutes)) return false;
+      const nw = pc.payload && pc.payload.quota;
+      return !(Number(nw.minutes) < Number(cur.minutes) || (PERIOD_RANK[nw.period] || 1) > (PERIOD_RANK[cur.period] || 1));
+    }
+    if (pc.kind === "quota_remove") {
+      return s.quotas.some(q => q.domain === t.domain && q.period === t.oldPeriod);
+    }
+    return true;
+  });
+}
+
+function schedulePendingAlarm(s) {
+  const next = (s.pendingChanges || []).reduce((min, pc) => Math.min(min, pc.applyAt), Infinity);
+  if (Number.isFinite(next)) chrome.alarms.create("pendingApply", { when: next });
+}
+
+async function cancelPending(id) {
+  const s = await getState();
+  const pc = (s.pendingChanges || []).find(p => p.id === id);
+  if (!pc) throw new Error("Modification en attente introuvable ou déjà appliquée.");
+  s.pendingChanges = s.pendingChanges.filter(p => p.id !== id);
+  await saveState(s);
+  schedulePendingAlarm(s);
+  await applyRules();
+  return s;
+}
+
+// ---------------------------------------------------------------------------
 // Machine a etats : LOCKED_STARTUP / ACTIVE_SESSION / LOCKED_BREAK
 // ---------------------------------------------------------------------------
 
@@ -181,6 +321,7 @@ function phaseOf(s, now=Date.now()) {
 }
 
 function lockUrl(reason) { return chrome.runtime.getURL("lock.html") + "?reason=" + reason; }
+function blockedPageUrl(site) { return chrome.runtime.getURL("blocked.html") + "?site=" + encodeURIComponent(site); }
 
 // Redirige tous les onglets web deja ouverts vers la page de verrouillage.
 async function sweepTabs(reason) {
@@ -192,6 +333,36 @@ async function sweepTabs(reason) {
       try { await chrome.tabs.update(t.id, { url: target }); } catch (e) { /* onglet ferme entre-temps */ }
     }
   } catch (e) { console.warn("Intent: sweepTabs a echoue:", e && e.message); }
+}
+
+// Retourne le domaine bloque correspondant a url, ou null si la navigation
+// est autorisee. Independant de l'origine de la navigation (barre d'adresse,
+// historique, favoris, lien externe). Tient compte du selecteur YouTube.
+function isBlockedUrl(s, url, now=Date.now()) {
+  if (!s || !s.session || !/^https?:/i.test(String(url || ""))) return null;
+  const host = domainOf(url);
+  if (!host) return null;
+  let path = "";
+  try { path = new URL(url).pathname; } catch (e) {}
+  const blocked = new Set();
+  const cat = s.categories.find(c => c.id === s.session.categoryId);
+  (cat && Array.isArray(cat.blocked) ? cat.blocked : []).forEach(d => {
+    const r = normalizeDomain(d);
+    if (r.ok) blocked.add(r.domain);
+  });
+  s.quotas.forEach(q => { if (quotaExceeded(s, q, now)) blocked.add(q.domain); });
+  const expanded = expandDomains(blocked);
+  for (const d of expanded) {
+    if (matchesDomain(host, d)) return d;
+  }
+  // Selecteur YouTube : bloque ou limite (accueil, Shorts, fils bloques).
+  if (cat && isYoutubeHost(host)) {
+    if (normalizeYoutubeValue(cat.youtube) === "blocked") return "youtube.com";
+    if (normalizeYoutubeValue(cat.youtube) === "limited") {
+      if (path === "/" || /^\/shorts(\/|$)/.test(path) || /^\/feed(\/|$)/.test(path)) return "youtube.com (accueil / Shorts / fils)";
+    }
+  }
+  return null;
 }
 
 // Applique les regles declarativeNetRequest conformes a l'etat courant.
@@ -225,6 +396,7 @@ async function applyRules() {
       const r = normalizeDomain(d);
       if (r.ok) blocked.add(r.domain);
     });
+    if (cat && normalizeYoutubeValue(cat.youtube) === "blocked") YT_GROUP.forEach(d => blocked.add(d));
     s.quotas.forEach(q => { if (quotaExceeded(s, q, now)) blocked.add(q.domain); });
     [...expandDomains(blocked)].slice(0, MAX_BLOCK_RULES).forEach((d, i) => {
       addRules.push({
@@ -234,6 +406,18 @@ async function applyRules() {
         condition: { requestDomains:[d], resourceTypes:["main_frame"] }
       });
     });
+    // YouTube "limite" : accueil, Shorts et fils bloques, le reste autorise
+    // (soumis aux quotas generaux).
+    if (cat && normalizeYoutubeValue(cat.youtube) === "limited") {
+      addRules.push({
+        id: YT_LIMITED_RULE_ID_HOME, priority: 9, action: { type:"block" },
+        condition: { regexFilter:"^https?://(www\\.|m\\.)?youtube\\.com/?$", resourceTypes:["main_frame"] }
+      });
+      addRules.push({
+        id: YT_LIMITED_RULE_ID_SHORTS, priority: 9, action: { type:"block" },
+        condition: { requestDomains: YT_GROUP, urlFilter:"/shorts", resourceTypes:["main_frame"] }
+      });
+    }
   }
 
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
@@ -243,8 +427,6 @@ async function applyRules() {
 
   return { locked: !!lockReason, rules: addRules.length };
 }
-
-function blockedPageUrl(site) { return chrome.runtime.getURL("blocked.html") + "?site=" + encodeURIComponent(site); }
 
 // ---------------------------------------------------------------------------
 // Controle complementaire des navigations (webNavigation)
@@ -327,7 +509,9 @@ async function endSession(action="finished") {
   await chrome.alarms.clear("segmentEnd");
   chrome.alarms.create("pauseEnd", { when: s.pauseUntil });
   await applyRules();
-  notify("intent-pause", "Pause obligatoire", `Session terminee. Pause sans ecran de ${PAUSE_MINUTES} minutes.`);
+  const custom = s.endMessage && s.endMessage.enabled && String(s.endMessage.text || "").trim();
+  notify("intent-pause", "Session terminée",
+    custom ? String(custom).slice(0, 300) : `Session terminée. Pause sans écran de ${PAUSE_MINUTES} minutes.`);
 }
 
 async function segmentEnd() {
@@ -428,45 +612,238 @@ function notify(id, title, message) {
 }
 
 // ---------------------------------------------------------------------------
-// Parametres
+// Moteur de sauvegarde des parametres avec classification immediat / differe
 // ---------------------------------------------------------------------------
 
+const PERIOD_RANK = { day:1, week:2, month:3 };
+
+function quotaLabel(q) { return `${q.domain} — ${q.minutes} min / ${q.period === "day" ? "jour" : q.period === "week" ? "semaine" : "mois"}`; }
+
 async function saveSettings(payload) {
-  const errors = [];
+  const errors = [], statuses = [];
   if (!payload || !Array.isArray(payload.categories) || payload.categories.length === 0) {
     throw new Error("Au moins une categorie est requise.");
   }
-  const categories = payload.categories.map((c, i) => {
-    const blocked = [], allowed = [];
-    const b = parseDomainList((c.blocked || []).join(",") || c.blockedRaw || "");
+  const s = await getState();
+  const now = Date.now();
+  const deferOn = protectionEffectiveOn(s);
+  const delayHours = Math.min(8760, Math.max(1, Number(payload.protection && payload.protection.delayHours) || Number(s.protection.delayHours) || 24));
+
+  // --- Validation des domaines soumis ---
+  const submittedCats = payload.categories.map((c, i) => {
+    const b = parseDomainList(Array.isArray(c.blocked) ? c.blocked.join(",") : (c.blocked || ""));
+    const a = parseDomainList(Array.isArray(c.allowed) ? c.allowed.join(",") : (c.allowed || ""));
     b.errors.forEach(e => errors.push(`Categorie « ${c.name || i+1} » : ${e}`));
-    blocked.push(...b.domains);
-    const a = parseDomainList((c.allowed || []).join(",") || c.allowedRaw || "");
-    a.errors.forEach(e => errors.push(`Categorie « ${c.name || i+1} » : ${e}`));
-    allowed.push(...a.domains);
+    a.errors.forEach(e => errors.push(`Categorie « ${c.name || i+1} » (autorisés) : ${e}`));
     return {
-      id: c.id || `custom${Date.now()}${i}`,
+      id: c.id || `custom${now}${i}`,
       name: String(c.name || "").trim() || "Nouvelle categorie",
       minutes: Math.max(1, Number(c.minutes) || 30),
-      blocked, allowed,
-      youtube: c.youtube || "configurable"
+      blocked: b.domains,
+      allowed: a.domains,
+      youtube: normalizeYoutubeValue(c.youtube)
     };
   });
-  const quotas = (Array.isArray(payload.quotas) ? payload.quotas : []).map(q => {
+  const submittedQuotas = (Array.isArray(payload.quotas) ? payload.quotas : []).map(q => {
     const r = normalizeDomain(q.domain);
     if (!r.ok) { errors.push(`Limite « ${q.domain} » : domaine invalide`); return null; }
     return { domain: r.domain, period: ["day","week","month"].includes(q.period) ? q.period : "day",
              minutes: Math.max(1, Number(q.minutes) || 1) };
   }).filter(Boolean);
 
-  const s = await getState();
-  // Conservation de la session en cours et de l'historique.
-  const activeCat = s.session && categories.find(c => c.id === s.session.categoryId);
-  if (s.session && !activeCat) {
-    errors.push("La categorie de la session en cours a ete supprimee ; la session continue sans blocage par categorie.");
+  // --- Construction de la nouvelle configuration effective ---
+  const newCategories = [];
+  let pending = s.pendingChanges ? [...s.pendingChanges] : [];
+  const protectionStillOn = deferOn;
+
+  for (const sub of submittedCats) {
+    const eff = s.categories.find(c => c.id === sub.id);
+    if (!eff) {
+      newCategories.push({ ...sub });
+      statuses.push({ label:`Catégorie « ${sub.name} »`, status:"applied" });
+      continue;
+    }
+    const cat = {
+      id: eff.id, name: sub.name, minutes: sub.minutes,
+      blocked: [...eff.blocked], allowed: [...sub.allowed], youtube: eff.youtube
+    };
+    // Domaines bloques ajoutes -> renforcement immediat
+    for (const d of sub.blocked) {
+      if (!cat.blocked.includes(d)) {
+        cat.blocked.push(d);
+        pending.filter(p => p.kind === "category_blocked_remove" && p.target.categoryId === eff.id && p.target.domain === d)
+               .forEach(p => { p.cancelled = true; });
+        statuses.push({ label:`${d} — Catégorie « ${eff.name} »`, oldLabel:"Autorisé", newLabel:"Bloqué", status:"applied" });
+      }
+    }
+    // Domaines bloques supprimes -> assouplissement differe
+    for (const d of eff.blocked) {
+      if (!sub.blocked.includes(d)) {
+        statuses.push({ label:`${d} — Catégorie « ${eff.name} »`, oldLabel:"Bloqué",
+          newLabel:"Autorisé", status: deferOn ? "pending" : "applied" });
+        if (deferOn) {
+          pending = pending.filter(p => !(p.kind === "category_blocked_remove" && p.target.categoryId === eff.id && p.target.domain === d));
+          pending.push({
+            id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+            kind: "category_blocked_remove",
+            target: { categoryId: eff.id, domain: d },
+            label: `${d} — Catégorie « ${eff.name} »`,
+            oldLabel: "Bloqué", newLabel: "Autorisé",
+            requestedAt: now, applyAt: now + delayHours * 3600000
+          });
+        } else {
+          cat.blocked = cat.blocked.filter(x => x !== d);
+        }
+      }
+    }
+    // Selecteur YouTube
+    const subYt = normalizeYoutubeValue(sub.youtube), effYt = normalizeYoutubeValue(eff.youtube);
+    if (subYt !== effYt) {
+      const st = { label:`YouTube — Catégorie « ${eff.name} »`, oldLabel: youtubeLabel(effYt), newLabel: youtubeLabel(subYt) };
+      if (youtubeRank(subYt) >= youtubeRank(effYt)) {
+        cat.youtube = subYt; st.status = "applied";
+      } else if (deferOn) {
+        pending = pending.filter(p => !(p.kind === "category_youtube" && p.target.categoryId === eff.id));
+        pending.push({
+          id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+          kind: "category_youtube",
+          target: { categoryId: eff.id, value: subYt, oldValue: effYt },
+          label: st.label, oldLabel: st.oldLabel, newLabel: st.newLabel,
+          requestedAt: now, applyAt: now + delayHours * 3600000
+        });
+        st.status = "pending";
+      } else {
+        cat.youtube = subYt; st.status = "applied";
+      }
+      statuses.push(st);
+    }
+    // Sites autorises : informatifs (non appliques au blocage), modification neutre
+    newCategories.push(cat);
   }
-  s.categories = categories;
-  s.quotas = quotas;
+
+  // --- Suppression de categories ---
+  // Une categorie supprimee ne peut plus etre choisie : la suppression ne
+  // peut pas augmenter les possibilites d'acces -> application immediate.
+  for (const eff of s.categories) {
+    if (!submittedCats.some(c => c.id === eff.id)) {
+      if (s.session && s.session.categoryId === eff.id) {
+        errors.push("La categorie de la session en cours a ete supprimee ; la session continue sans blocage par categorie.");
+      }
+      pending = pending.filter(p => p.target && p.target.categoryId !== eff.id);
+      statuses.push({ label:`Catégorie « ${eff.name} »`, status:"applied" });
+    }
+  }
+
+  // --- Quotas ---
+  const newQuotas = [];
+  for (const sub of submittedQuotas) {
+    const same = s.quotas.find(q => q.domain === sub.domain && q.period === sub.period);
+    const otherPeriod = !same && s.quotas.find(q => q.domain === sub.domain);
+    if (same) {
+      if (Number(sub.minutes) < Number(same.minutes)) {
+        newQuotas.push({ ...sub });
+        statuses.push({ label:`${sub.domain}`, oldLabel:`${same.minutes} min / ${sub.period}`, newLabel:`${sub.minutes} min / ${sub.period}`, status:"applied" });
+      } else if (Number(sub.minutes) > Number(same.minutes)) {
+        const st = { label:`${sub.domain}`, oldLabel:`${same.minutes} min / ${sub.period}`, newLabel:`${sub.minutes} min / ${sub.period}` };
+        if (deferOn) {
+          pending = pending.filter(p => !(p.kind === "quota_replace" && p.target.domain === sub.domain && p.target.oldPeriod === sub.period));
+          pending.push({
+            id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+            kind: "quota_replace",
+            target: { domain: sub.domain, oldPeriod: sub.period, oldMinutes: Number(same.minutes) },
+            payload: { quota: { ...sub } },
+            label: st.label, oldLabel: st.oldLabel, newLabel: st.newLabel,
+            requestedAt: now, applyAt: now + delayHours * 3600000
+          });
+          newQuotas.push({ ...same });
+          st.status = "pending";
+        } else {
+          newQuotas.push({ ...sub }); st.status = "applied";
+        }
+        statuses.push(st);
+      } else {
+        newQuotas.push({ ...same });
+      }
+    } else if (otherPeriod) {
+      // Changement de periode : plus large = renforcement, plus court = assouplissement
+      const st = { label:`${sub.domain}`, oldLabel: quotaLabel(otherPeriod), newLabel: quotaLabel(sub) };
+      const stricter = (PERIOD_RANK[sub.period] || 1) > (PERIOD_RANK[otherPeriod.period] || 1);
+      if (stricter) {
+        newQuotas.push({ ...sub }); st.status = "applied";
+      } else if (deferOn) {
+        pending = pending.filter(p => !(p.kind === "quota_replace" && p.target.domain === sub.domain));
+        pending.push({
+          id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+          kind: "quota_replace",
+          target: { domain: otherPeriod.domain, oldPeriod: otherPeriod.period, oldMinutes: Number(otherPeriod.minutes) },
+          payload: { quota: { ...sub } },
+          label: st.label, oldLabel: st.oldLabel, newLabel: st.newLabel,
+          requestedAt: now, applyAt: now + delayHours * 3600000
+        });
+        newQuotas.push({ ...otherPeriod }); st.status = "pending";
+      } else {
+        newQuotas.push({ ...sub }); st.status = "applied";
+      }
+      statuses.push(st);
+    } else {
+      newQuotas.push({ ...sub });
+      statuses.push({ label:`${sub.domain}`, newLabel: quotaLabel(sub), status:"applied" });
+    }
+  }
+  for (const eff of s.quotas) {
+    const kept = submittedQuotas.some(q => q.domain === eff.domain);
+    if (!kept) {
+      const st = { label:`${eff.domain}`, oldLabel: quotaLabel(eff), newLabel:"Supprimée" };
+      if (deferOn) {
+        pending = pending.filter(p => !(p.kind === "quota_remove" && p.target.domain === eff.domain && p.target.oldPeriod === eff.period));
+        pending.push({
+          id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+          kind: "quota_remove",
+          target: { domain: eff.domain, oldPeriod: eff.period },
+          label: st.label, oldLabel: st.oldLabel, newLabel: st.newLabel,
+          requestedAt: now, applyAt: now + delayHours * 3600000
+        });
+        newQuotas.push({ ...eff });
+        st.status = "pending";
+      } else {
+        st.status = "applied";
+      }
+      statuses.push(st);
+    }
+  }
+
+  // --- Protection : la desactivation est elle-meme differee ---
+  const subProtOn = !(payload.protection && payload.protection.enabled === false);
+  if (subProtOn === false && protectionStillOn) {
+    pending = pending.filter(p => p.kind !== "protection_off");
+    pending.push({
+      id: `pc${now}${Math.floor(Math.random()*1e6)}`,
+      kind: "protection_off",
+      target: {},
+      label: "Protection contre les modifications impulsives",
+      oldLabel: "Activée", newLabel: "Désactivée",
+      requestedAt: now, applyAt: now + delayHours * 3600000
+    });
+    statuses.push({ label:"Protection contre les modifications impulsives", oldLabel:"Activée", newLabel:"Désactivée", status:"pending" });
+  } else if (subProtOn === true && !protectionStillOn) {
+    s.protection.enabled = true;
+    statuses.push({ label:"Protection contre les modifications impulsives", status:"applied" });
+  } else if (subProtOn === true) {
+    pending = pending.filter(p => p.kind !== "protection_off");
+  }
+
+  // Les attentes contredites par un renforcement immediat sont abandonnees.
+  pending = pending.filter(p => !p.cancelled);
+  s.pendingChanges = pending;
+  filterStalePending(s);
+
+  s.categories = newCategories;
+  s.quotas = newQuotas;
+  s.protection = { ...s.protection, delayHours };
+  s.endMessage = {
+    enabled: !!(payload.endMessage && payload.endMessage.enabled),
+    text: String((payload.endMessage && payload.endMessage.text) || "").slice(0, 500)
+  };
   s.settings = {
     ...s.settings,
     longBreakAfter: Math.max(1, Number(payload.settings && payload.settings.longBreakAfter) || 3),
@@ -474,10 +851,11 @@ async function saveSettings(payload) {
     idleMinutes: Math.max(1, Number(payload.settings && payload.settings.idleMinutes) || 2)
   };
   await saveState(s);
+  schedulePendingAlarm(s);
   let applied;
   try { applied = await applyRules(); }
   catch (e) { throw new Error("Parametres enregistres mais application des regles impossible : " + (e && e.message)); }
-  return { ...s, appliedRules: applied.rules, errors };
+  return { ...s, appliedRules: applied.rules, errors, statuses };
 }
 
 // ---------------------------------------------------------------------------
@@ -489,6 +867,15 @@ chrome.alarms.onAlarm.addListener(async alarm => {
     if (alarm.name === "segmentEnd") await segmentEnd();
     else if (alarm.name === "pauseEnd") await pauseEnd();
     else if (alarm.name === "usageTick") await tickUsage();
+    else if (alarm.name === "pendingApply") {
+      const s = await getState();
+      const appliedCount = (s.pendingChanges || []).length;
+      schedulePendingAlarm(s);
+      await applyRules();
+      if (appliedCount !== (s.pendingChanges || []).length) {
+        notify("intent-pending", "Intent", "Une modification de paramètres programmée a été appliquée.");
+      }
+    }
   } catch (e) { console.error("Intent: erreur dans le gestionnaire d'alarme", alarm.name, e); }
 });
 
@@ -542,6 +929,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } else if (msg.type === "CONTINUE") {
         await endSession("continued");
         result = await getState();
+      } else if (msg.type === "CANCEL_PENDING") {
+        result = await cancelPending(msg.id);
       } else if (msg.type === "UPDATE_OBJECTIVE") {
         const s = await getState();
         if (s.session) { s.session.objective = msg.objective || ""; await saveState(s); }

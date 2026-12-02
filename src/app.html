@@ -15,10 +15,50 @@
 <button id="startBtn" class="primary">Démarrer la session</button><p id="message" class="message"></p>
 </section>
 <section id="statsPanel" class="panel"><div class="sectionHead"><h2>Bilan du temps</h2><select id="period"><option value="day">Aujourd'hui</option><option value="week">Cette semaine</option><option value="month">Ce mois</option></select></div><div id="stats"></div></section>
-<section id="settingsPanel" class="panel hidden"><div class="sectionHead"><h2>Paramètres</h2><button id="closeSettings" class="ghost">Fermer</button></div>
-<h3>Catégories et blocages</h3><div id="categorySettings"></div><button id="addCategory" class="secondary">Ajouter une catégorie</button>
-<h3>Limites générales par site</h3><p class="muted">Les quotas s'appliquent dans toutes les catégories.</p><div id="quotaSettings"></div><button id="addQuota" class="secondary">Ajouter une limite</button>
-<div class="row"><label>Pause courte obligatoire (minutes)<input value="5" disabled></label><label>Pause longue après X cycles<input id="longBreakAfter" type="number" min="1" value="3"></label><label>Pause longue (minutes)<input id="longBreakMinutes" type="number" min="5" value="15"></label></div>
-<button id="saveSettings" class="primary">Enregistrer les paramètres</button><p id="settingsMessage" class="message"></p></section>
+<section id="settingsPanel" class="panel hidden">
+<div class="sectionHead"><h2>Paramètres</h2><button id="closeSettings" class="ghost">Fermer</button></div>
+
+<h3>1 · Gestion des catégories</h3>
+<div id="categorySettings"></div>
+<button id="addCategory" class="secondary">Ajouter une catégorie</button>
+
+<h3>2 · Blocages et autorisations par catégorie</h3>
+<p class="muted">Ajouter ou renforcer un blocage est immédiat. Retirer un blocage ou élargir YouTube passe par un délai d'attente.</p>
+<div id="blockingSettings"></div>
+
+<h3>3 · Limites de temps par site</h3>
+<p class="muted">Les quotas s'appliquent dans toutes les catégories. Diminuer une limite est immédiat ; l'augmenter ou la supprimer passe par le délai.</p>
+<div id="quotaSettings"></div>
+<button id="addQuota" class="secondary">Ajouter une limite</button>
+
+<h3>4 · Protection contre les modifications impulsives</h3>
+<label class="switchRow"><input type="checkbox" id="protectionEnabled"> <span>Activer la protection <small>(la désactivation suit aussi le délai)</small></span></label>
+<label>Délai avant application des assouplissements
+<select id="delayChoice">
+<option value="1">1 heure</option><option value="3">3 heures</option><option value="6">6 heures</option>
+<option value="12">12 heures</option><option value="24">24 heures</option><option value="48">48 heures</option>
+<option value="72">72 heures</option><option value="custom">Durée personnalisée…</option>
+</select></label>
+<label id="customDelayWrap" class="hidden">Durée personnalisée (heures) <input id="customDelayHours" type="number" min="1" value="24"></label>
+<h4>Modifications en attente</h4>
+<div id="pendingList"></div>
+
+<h3>5 · Message de fin de session</h3>
+<label class="switchRow"><input type="checkbox" id="endMessageEnabled"> <span>Activer le message personnalisé</span></label>
+<label>Message affiché à la fin de chaque session
+<textarea id="endMessageText" rows="3" placeholder="Ex. Ta session est terminée. Tu as des objectifs plus importants à accomplir."></textarea></label>
+<div class="preview"><small>Aperçu</small><p id="endMessagePreview" class="muted"></p></div>
+
+<h3>6 · Paramètres des pauses</h3>
+<div class="row">
+<label>Pause courte obligatoire (minutes)<input value="5" disabled></label>
+<label>Pause longue après X cycles<input id="longBreakAfter" type="number" min="1" value="3"></label>
+<label>Pause longue (minutes)<input id="longBreakMinutes" type="number" min="5" value="15"></label>
+</div>
+
+<button id="saveSettings" class="primary">Enregistrer les paramètres</button>
+<p id="settingsMessage" class="message"></p>
+<div id="settingsStatus"></div>
+</section>
 <footer>Les données restent stockées localement dans Chrome.</footer>
 </main><script src="app.js"></script></body></html>
