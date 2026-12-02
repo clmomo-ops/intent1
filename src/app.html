@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Intent</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="shell">
+<header><div><div class="eyebrow">ESPACE DE CONCENTRATION</div><h1>Intent</h1></div><button id="settingsBtn" class="ghost">Paramètres</button></header>
+<section id="activePanel" class="panel hidden"></section>
+<section id="pausePanel" class="panel pause hidden"></section>
+<section id="startPanel" class="panel">
+<h2>Que souhaitez-vous faire ?</h2>
+<p id="lockNote" class="pause hidden">Navigation verrouillée : choisissez une catégorie pour débloquer l'accès aux sites web.</p>
+<div id="categories" class="categories"></div>
+<label>Objectif <input id="objective" placeholder="Ex. terminer les exercices de mathématiques"></label>
+<div class="row"><label>Mode <select id="mode"><option value="simple">Session simple</option><option value="cycles">Sessions cycliques</option></select></label>
+<label id="durationWrap">Durée (min) <input id="duration" type="number" min="1" value="45"></label></div>
+<div id="cyclesWrap" class="row hidden"><label>Travail (min)<input id="workMinutes" type="number" min="1" value="45"></label><label>Cycles<input id="cycles" type="number" min="0" value="3"><small>0 = sans limite</small></label></div>
+<button id="startBtn" class="primary">Démarrer la session</button><p id="message" class="message"></p>
+</section>
+<section id="statsPanel" class="panel"><div class="sectionHead"><h2>Bilan du temps</h2><select id="period"><option value="day">Aujourd'hui</option><option value="week">Cette semaine</option><option value="month">Ce mois</option></select></div><div id="stats"></div></section>
+<section id="settingsPanel" class="panel hidden"><div class="sectionHead"><h2>Paramètres</h2><button id="closeSettings" class="ghost">Fermer</button></div>
+<h3>Catégories et blocages</h3><div id="categorySettings"></div><button id="addCategory" class="secondary">Ajouter une catégorie</button>
+<h3>Limites générales par site</h3><p class="muted">Les quotas s'appliquent dans toutes les catégories.</p><div id="quotaSettings"></div><button id="addQuota" class="secondary">Ajouter une limite</button>
+<div class="row"><label>Pause courte obligatoire (minutes)<input value="5" disabled></label><label>Pause longue après X cycles<input id="longBreakAfter" type="number" min="1" value="3"></label><label>Pause longue (minutes)<input id="longBreakMinutes" type="number" min="5" value="15"></label></div>
+<button id="saveSettings" class="primary">Enregistrer les paramètres</button><p id="settingsMessage" class="message"></p></section>
+<footer>Les données restent stockées localement dans Chrome.</footer>
+</main><script src="app.js"></script></body></html>
