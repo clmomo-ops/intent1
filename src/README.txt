@@ -1,7 +1,7 @@
-INTENT — VERSION 0.3.0
+INTENT — VERSION 0.3.1
 
 Installation :
-1. Décompresser intent_chrome_v0.3.0.zip.
+1. Décompresser intent_chrome_v0.3.1.zip.
 2. Ouvrir chrome://extensions dans Chrome.
 3. Activer « Mode développeur ».
 4. Cliquer « Charger l'extension non empaquetée ».
@@ -34,6 +34,14 @@ Limites imposées par les API Chrome :
   redirigée vers la page de verrouillage.
 - Le blocage ne concerne que Chrome sur cet appareil, pas les autres
   navigateurs ou appareils.
+- v0.3.1 : le blocage ne repose plus uniquement sur les règles
+  declarativeNetRequest. Un contrôle complémentaire par événements
+  webNavigation intercepte toute navigation principale, quelle que soit son
+  origine (barre d'adresse, historique, favoris, lien externe, restauration
+  depuis le cache). Bloquer youtube.com couvre aussi youtu.be,
+  youtube-nocookie.com, youtubeeducation.com et yt.be. Les pages internes
+  chrome:// ne sont pas bloquées, mais toute navigation web quittant ces pages
+  est contrôlée.
 - L'extension n'est pas un dispositif anti-contournement absolu (une
   désinstallation volontaire reste possible).
 - Le filtrage YouTube avancé (recherche sans accueil/Shorts) n'est pas

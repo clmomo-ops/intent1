@@ -101,6 +101,45 @@ function domainOf(url) {
 }
 function matchesDomain(host, domain) { return !!host && !!domain && (host === domain || host.endsWith("." + domain)); }
 
+// Variantes de domaines equivalentes : bloquer youtube.com couvre aussi ses
+// alias (domaines distincts, non sous-domaines). Utilise pour les regles DNR
+// et pour le controle complementaire par evenements webNavigation.
+const DOMAIN_ALIASES = {
+  "youtube.com": ["youtu.be", "youtube-nocookie.com", "youtubeeducation.com", "yt.be"],
+  "youtu.be": ["youtube.com", "youtube-nocookie.com", "youtubeeducation.com", "yt.be"],
+  "youtube-nocookie.com": ["youtube.com", "youtu.be", "youtubeeducation.com", "yt.be"],
+  "facebook.com": ["fb.com", "fb.me"],
+  "instagram.com": ["instagr.am", "ig.me"]
+};
+function expandDomains(set) {
+  const out = new Set(set);
+  for (const d of set) {
+    const aliases = DOMAIN_ALIASES[d];
+    if (aliases) aliases.forEach(a => out.add(a));
+  }
+  return out;
+}
+
+// Retourne le domaine bloque correspondant a url, ou null si la navigation
+// est autorisee. Independant de l'origine de la navigation (barre d'adresse,
+// historique, favoris, lien externe).
+function isBlockedUrl(s, url, now=Date.now()) {
+  if (!s || !s.session || !/^https?:/i.test(String(url || ""))) return null;
+  const host = domainOf(url);
+  if (!host) return null;
+  const blocked = new Set();
+  const cat = s.categories.find(c => c.id === s.session.categoryId);
+  (cat && Array.isArray(cat.blocked) ? cat.blocked : []).forEach(d => {
+    const r = normalizeDomain(d);
+    if (r.ok) blocked.add(r.domain);
+  });
+  s.quotas.forEach(q => { if (quotaExceeded(s, q, now)) blocked.add(q.domain); });
+  for (const d of expandDomains(blocked)) {
+    if (matchesDomain(host, d)) return d;
+  }
+  return null;
+}
+
 function usageKey(period, domain, t=Date.now()) {
   return `${period}:${period==="day" ? dayKey(t) : period==="week" ? weekKey(t) : monthKey(t)}:${domain}`;
 }
@@ -187,7 +226,7 @@ async function applyRules() {
       if (r.ok) blocked.add(r.domain);
     });
     s.quotas.forEach(q => { if (quotaExceeded(s, q, now)) blocked.add(q.domain); });
-    [...blocked].slice(0, MAX_BLOCK_RULES).forEach((d, i) => {
+    [...expandDomains(blocked)].slice(0, MAX_BLOCK_RULES).forEach((d, i) => {
       addRules.push({
         id: BLOCK_RULE_BASE + i,
         priority: 10,
@@ -204,6 +243,39 @@ async function applyRules() {
 
   return { locked: !!lockReason, rules: addRules.length };
 }
+
+function blockedPageUrl(site) { return chrome.runtime.getURL("blocked.html") + "?site=" + encodeURIComponent(site); }
+
+// ---------------------------------------------------------------------------
+// Controle complementaire des navigations (webNavigation)
+// ---------------------------------------------------------------------------
+// Les regles DNR ne s'appliquent pas a certaines navigations (pages internes
+// comme chrome://history ou les favoris, restaurations depuis le cache,
+// chargements pre-rendus). Cet evenement se declenche pour toute navigation
+// main_frame, quelle que soit son origine, et garantit le blocage.
+async function enforceNavigation(details) {
+  try {
+    if (details.frameId !== 0) return;
+    const url = String(details.url || "");
+    if (!/^https?:/i.test(url)) return;
+    const s = await getState();
+    const now = Date.now();
+    const phase = phaseOf(s, now);
+    let lockReason = null;
+    if (phase === "LOCKED_BREAK") lockReason = "break";
+    else if (phase === "LOCKED_STARTUP") lockReason = "startup";
+    else if (s.session && s.session.segment === "break") lockReason = "break";
+    if (lockReason) {
+      await chrome.tabs.update(details.tabId, { url: lockUrl(lockReason) });
+      return;
+    }
+    if (!s.session) return;
+    const hit = isBlockedUrl(s, url, now);
+    if (hit) await chrome.tabs.update(details.tabId, { url: blockedPageUrl(hit) });
+  } catch (e) { /* onglet deja ferme ou navigation annulee */ }
+}
+chrome.webNavigation.onBeforeNavigate.addListener(enforceNavigation);
+chrome.webNavigation.onCommitted.addListener(enforceNavigation);
 
 // ---------------------------------------------------------------------------
 // Sessions, segments et pauses
