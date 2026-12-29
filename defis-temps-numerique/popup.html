@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Défis</title>
+  <link rel="stylesheet" href="interface.css">
+</head>
+<body class="popup-body">
+  <main class="popup">
+    <header>
+      <h1>Défis</h1>
+      <label class="inline"><input id="enabled" type="checkbox"> Protection</label>
+    </header>
+    <p id="status" class="muted">Chargement…</p>
+    <div class="popup-stats">
+      <div><b id="completed">0</b><span>défis aujourd’hui</span></div>
+      <div><b id="active">0</b><span>détentes actives</span></div>
+    </div>
+    <nav>
+      <button id="open-dashboard" type="button" class="secondary">Tableau de bord</button>
+      <button id="open-settings" type="button">Paramètres</button>
+    </nav>
+    <p id="message" class="message" role="alert"></p>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

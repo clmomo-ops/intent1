@@ -1,6 +1,6 @@
 # Défis — Maîtrise du temps numérique
 
-Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`. La présente livraison correspond à la **phase 1** du cahier des charges : interception des sites surveillés, bibliothèque de 150 défis, page de défi, chronomètre, validation, choix du temps de détente et retour à l’URL initiale.
+Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`. La présente livraison correspond à la **phase 1** du cahier des charges, avec une interface de contrôle : interception des sites surveillés, bibliothèque de 150 défis, page de défi, chronomètre, validation, choix du temps de détente, retour à l’URL initiale, popup, tableau de bord et paramètres.
 
 ## Installation
 
@@ -8,6 +8,8 @@ Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`.
 2. Activer le mode développeur.
 3. Choisir « Charger l’extension non empaquetée ».
 4. Sélectionner le dossier `defis-temps-numerique/`.
+
+Une archive prête à l’emploi est également fournie : `defis_chrome_v1.1.0.zip`. Décompressez-la puis sélectionnez le dossier extrait dans Chrome.
 
 Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Facebook, X, Threads, Twitch, Pinterest et Snapchat, ainsi que leurs sous-domaines.
 
@@ -21,6 +23,9 @@ Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Faceb
 - Le temps de détente est décompté uniquement lorsque l’onglet autorisé est actif, que Chrome est au premier plan et que le système n’est pas inactif.
 - La fermeture de l’onglet supprime son autorisation. La fermeture de Chrome efface les règles et l’état de session, comme demandé.
 - Les paramètres, la bibliothèque et les statistiques sont stockés localement. Aucune donnée n’est transmise à un serveur.
+- L’icône Chrome ouvre un popup avec l’état de la protection, les défis du jour et les détentes actives.
+- Le tableau de bord affiche les statistiques, la répartition par catégorie et l’historique.
+- Les paramètres permettent d’activer/désactiver la protection, de gérer les sites et catégories, de modifier les durées et de gérer la bibliothèque de défis.
 
 ## Organisation
 
@@ -31,6 +36,10 @@ Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Faceb
 - `timer.js` : calculs du chronomètre.
 - `stats.js` : statistiques et historique local.
 - `challenge.html`, `challenge.js`, `styles.css` : page de défi.
+- `popup.html`, `popup.js` : popup Chrome.
+- `dashboard.html`, `dashboard.js` : statistiques et historique.
+- `settings.html`, `settings.js` : gestion des sites, catégories, durées et défis.
+- `interface.css`, `ui.js`, `categories.js`, `challenge-library.js` : modules partagés de l’interface.
 - `challenges.json` : bibliothèque initiale de 150 activités.
 
 ## Vérifications
@@ -47,4 +56,4 @@ Les tests utilisent uniquement le runner Node.js intégré, sans dépendance ext
 
 - Les règles DNR agissent sur la pile réseau. Les navigations particulières gérées par un service web ou certaines restaurations peuvent nécessiter des tests complémentaires.
 - Le temps actif est une estimation événementielle complétée par une alarme d’une minute et `chrome.idle`, pas une mesure forensique.
-- La phase 2 (gestion avancée des sites, seuils par site, pause générale et horaires de liberté), la phase 3 (tableau de bord complet) et la phase 4 (campagne de tests Chrome) ne sont pas incluses dans cette livraison.
+- La phase 2 (seuils par site, pause générale et horaires de liberté), la phase 3 (graphiques et objectifs avancés) et la phase 4 (campagne de tests Chrome) ne sont pas incluses dans cette livraison.

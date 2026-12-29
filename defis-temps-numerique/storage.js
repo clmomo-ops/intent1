@@ -1,3 +1,4 @@
+import { isCategoryId } from './categories.js';
 import { normalizeDomain } from './domains.js';
 import { createStats, normalizeStats } from './stats.js';
 
@@ -15,10 +16,12 @@ export const DEFAULT_SITES = [
 ].map(domain => ({ domain, enabled: true }));
 
 export const DEFAULT_SETTINGS = {
+  enabled: true,
   sites: DEFAULT_SITES,
   prepDelayMinutes: 2,
   relaxationDurations: [10, 15, 20, 30, 45, 60, 90, 120],
-  defaultRelaxationMinutes: 30
+  defaultRelaxationMinutes: 30,
+  disabledCategories: []
 };
 
 const SETTINGS_KEY = 'settings';
@@ -49,7 +52,17 @@ export function normalizeSettings(settings) {
   const defaultRelaxationMinutes = durations.includes(requestedDefault)
     ? requestedDefault
     : durations.includes(30) ? 30 : durations[0];
-  return { sites, prepDelayMinutes, relaxationDurations: durations, defaultRelaxationMinutes };
+  const disabledCategories = Array.isArray(input.disabledCategories)
+    ? [...new Set(input.disabledCategories.filter(isCategoryId))]
+    : [];
+  return {
+    enabled: input.enabled !== false,
+    sites,
+    prepDelayMinutes,
+    relaxationDurations: durations,
+    defaultRelaxationMinutes,
+    disabledCategories
+  };
 }
 
 export async function getSettings() {

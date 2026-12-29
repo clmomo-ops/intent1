@@ -1,3 +1,4 @@
+import { getSelectableChallenges, normalizeChallengeLibrary } from './challenge-library.js';
 import { domainMatches, findMonitoredSite, hostnameOf, isHttpUrl } from './domains.js';
 import { buildAuthorizationRule, buildRedirectRules } from './rules.js';
 import { isValidRelaxationMinutes, minimumDurationMs } from './timer.js';
@@ -8,8 +9,11 @@ import {
   getSettings,
   getStats,
   loadDefaultChallenges,
+  normalizeSettings,
+  resetStats,
   saveChallenges,
   saveNavigationState,
+  saveSettings,
   saveStats
 } from './storage.js';
 import { recordAttempt, recordCompletion, recordRelaxation } from './stats.js';
@@ -19,7 +23,13 @@ const MESSAGE_TYPES = new Set([
   'CHALLENGE_OPEN',
   'CHALLENGE_START',
   'CHALLENGE_COMPLETE',
-  'RELAXATION_CHOOSE'
+  'RELAXATION_CHOOSE',
+  'GET_INTERFACE_STATE',
+  'SAVE_SETTINGS',
+  'SET_EXTENSION_ENABLED',
+  'SAVE_CHALLENGES',
+  'RESET_CHALLENGES',
+  'RESET_STATS'
 ]);
 
 let queue = Promise.resolve();
@@ -55,7 +65,8 @@ async function upsertSessionRule(rule) {
 }
 
 async function rebuildDynamicRules(settings) {
-  const rules = buildRedirectRules(settings.sites, chrome.runtime.getURL('challenge.html'));
+  const sites = settings.enabled === false ? [] : settings.sites;
+  const rules = buildRedirectRules(sites, chrome.runtime.getURL('challenge.html'));
   await replaceDynamicRules(rules);
 }
 
@@ -110,9 +121,9 @@ async function openChallenge(tabId, targetUrl) {
     await removeSessionRule(previousAuthorization.ruleId);
   }
 
-  const activeChallenges = (challenges || []).filter(challenge => challenge.active !== false);
-  if (!activeChallenges.length) throw new Error('Aucun défi actif n’est disponible.');
-  const challenge = activeChallenges[Math.floor(Math.random() * activeChallenges.length)];
+  const selectableChallenges = getSelectableChallenges(challenges, settings);
+  if (!selectableChallenges.length) throw new Error('Aucun défi actif n’est disponible.');
+  const challenge = selectableChallenges[Math.floor(Math.random() * selectableChallenges.length)];
   const pending = {
     id: crypto.randomUUID(),
     tabId,
@@ -224,7 +235,95 @@ async function chooseRelaxation(tabId, value) {
   return { status: 'authorized', targetUrl: pending.targetUrl, remainingMs: durationMs };
 }
 
+async function getInterfaceState() {
+  const [settings, stats, challenges, navigation] = await Promise.all([
+    getSettings(),
+    getStats(),
+    getChallenges(),
+    getNavigationState()
+  ]);
+  return {
+    settings,
+    stats,
+    challenges: challenges || [],
+    navigation: {
+      pendingCount: Object.keys(navigation.pending).length,
+      authorizations: navigation.authorizations
+    }
+  };
+}
+
+async function updateSettings(payload) {
+  const next = normalizeSettings(payload);
+  await saveSettings(next);
+
+  if (next.enabled === false) {
+    const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
+    if (sessionRules.length) {
+      await chrome.declarativeNetRequest.updateSessionRules({
+        removeRuleIds: sessionRules.map(rule => rule.id)
+      });
+    }
+    await saveNavigationState(emptyNavigationState());
+  } else {
+    const state = await getNavigationState();
+    let changed = false;
+    for (const [tabId, authorization] of Object.entries(state.authorizations)) {
+      const monitored = next.sites.some(site =>
+        site.enabled !== false && domainMatches(authorization.domain, site.domain)
+      );
+      if (!monitored) {
+        delete state.authorizations[tabId];
+        await removeSessionRule(authorization.ruleId);
+        changed = true;
+      }
+    }
+    for (const [tabId, pending] of Object.entries(state.pending)) {
+      const monitored = next.sites.some(site =>
+        site.enabled !== false && domainMatches(pending.siteDomain, site.domain)
+      );
+      if (!monitored) {
+        delete state.pending[tabId];
+        changed = true;
+      }
+    }
+    if (state.tracking && !state.authorizations[state.tracking.tabId]) {
+      state.tracking = null;
+      changed = true;
+    }
+    if (changed) await saveNavigationState(state);
+  }
+
+  await rebuildDynamicRules(next);
+  await syncTracker();
+  return next;
+}
+
+async function setExtensionEnabled(enabled) {
+  const current = await getSettings();
+  return updateSettings({ ...current, enabled: Boolean(enabled) });
+}
+
+async function updateChallenges(payload) {
+  const normalized = normalizeChallengeLibrary(payload);
+  await saveChallenges(normalized);
+  return normalized;
+}
+
+async function resetChallengeLibrary() {
+  const challenges = normalizeChallengeLibrary(await loadDefaultChallenges());
+  await saveChallenges(challenges);
+  return challenges;
+}
+
 async function handleMessage(message, sender) {
+  if (message.type === 'GET_INTERFACE_STATE') return getInterfaceState();
+  if (message.type === 'SAVE_SETTINGS') return updateSettings(message.settings);
+  if (message.type === 'SET_EXTENSION_ENABLED') return setExtensionEnabled(message.enabled);
+  if (message.type === 'SAVE_CHALLENGES') return updateChallenges(message.challenges);
+  if (message.type === 'RESET_CHALLENGES') return resetChallengeLibrary();
+  if (message.type === 'RESET_STATS') return resetStats();
+
   const tabId = sender.tab?.id;
   if (!Number.isInteger(tabId)) throw new Error('Message reçu hors d’un onglet.');
   if (message.type === 'CHALLENGE_OPEN') return openChallenge(tabId, message.targetUrl);

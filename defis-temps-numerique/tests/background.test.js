@@ -210,6 +210,22 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     assert.deepEqual(navigation.authorizations, {});
     assert.deepEqual(navigation.pending, {});
     assert.equal(sessionRules.length, 0);
+
+    const interfaceState = await send('GET_INTERFACE_STATE');
+    assert.equal(interfaceState.ok, true);
+    assert.equal(interfaceState.data.settings.enabled, true);
+    assert.equal(interfaceState.data.challenges.length, 1);
+    assert.equal(interfaceState.data.stats.today.attempts >= 1, true);
+
+    const disabled = await send('SET_EXTENSION_ENABLED', { enabled: false });
+    assert.equal(disabled.ok, true);
+    assert.equal(disabled.data.enabled, false);
+    assert.equal(dynamicRules.length, 0);
+
+    const enabled = await send('SET_EXTENSION_ENABLED', { enabled: true });
+    assert.equal(enabled.ok, true);
+    assert.equal(enabled.data.enabled, true);
+    assert.equal(dynamicRules.length, 10);
   } finally {
     Date.now = originalNow;
     delete globalThis.chrome;
