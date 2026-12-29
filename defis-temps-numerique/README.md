@@ -1,0 +1,50 @@
+# Défis — Maîtrise du temps numérique
+
+Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`. La présente livraison correspond à la **phase 1** du cahier des charges : interception des sites surveillés, bibliothèque de 150 défis, page de défi, chronomètre, validation, choix du temps de détente et retour à l’URL initiale.
+
+## Installation
+
+1. Ouvrir `chrome://extensions` dans Chrome 116 ou supérieur.
+2. Activer le mode développeur.
+3. Choisir « Charger l’extension non empaquetée ».
+4. Sélectionner le dossier `defis-temps-numerique/`.
+
+Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Facebook, X, Threads, Twitch, Pinterest et Snapchat, ainsi que leurs sous-domaines.
+
+## Fonctionnement de la phase 1
+
+- Une règle `declarativeNetRequest` dynamique redirige les navigations `main_frame` vers `challenge.html` et conserve l’URL demandée dans le fragment.
+- La page de défi tire aléatoirement une activité active de `challenges.json`.
+- Le chronomètre impose la durée estimée du défi plus le délai de préparation de 2 minutes. Le bouton de validation reste désactivé pendant ce temps.
+- Après validation, l’utilisateur choisit une durée de détente parmi les propositions ou une durée personnalisée.
+- Une règle de session DNR avec `tabIds` autorise uniquement l’onglet concerné et le domaine concerné. Les autres onglets restent interceptés.
+- Le temps de détente est décompté uniquement lorsque l’onglet autorisé est actif, que Chrome est au premier plan et que le système n’est pas inactif.
+- La fermeture de l’onglet supprime son autorisation. La fermeture de Chrome efface les règles et l’état de session, comme demandé.
+- Les paramètres, la bibliothèque et les statistiques sont stockés localement. Aucune donnée n’est transmise à un serveur.
+
+## Organisation
+
+- `background.js` : service worker, messages, autorisations et suivi du temps actif.
+- `rules.js` : construction des règles DNR dynamiques et de session.
+- `storage.js` : stockage local et session.
+- `domains.js` : normalisation et correspondance des domaines.
+- `timer.js` : calculs du chronomètre.
+- `stats.js` : statistiques et historique local.
+- `challenge.html`, `challenge.js`, `styles.css` : page de défi.
+- `challenges.json` : bibliothèque initiale de 150 activités.
+
+## Vérifications
+
+```bash
+cd defis-temps-numerique
+npm test
+npm run check
+```
+
+Les tests utilisent uniquement le runner Node.js intégré, sans dépendance externe. Les tests de navigation réelle dans Chrome restent à effectuer dans un profil propre : ouverture des sites surveillés, validation trop précoce, changement d’onglet, fermeture de l’onglet et expiration de la détente.
+
+## Limites connues
+
+- Les règles DNR agissent sur la pile réseau. Les navigations particulières gérées par un service web ou certaines restaurations peuvent nécessiter des tests complémentaires.
+- Le temps actif est une estimation événementielle complétée par une alarme d’une minute et `chrome.idle`, pas une mesure forensique.
+- La phase 2 (gestion avancée des sites, seuils par site, pause générale et horaires de liberté), la phase 3 (tableau de bord complet) et la phase 4 (campagne de tests Chrome) ne sont pas incluses dans cette livraison.
