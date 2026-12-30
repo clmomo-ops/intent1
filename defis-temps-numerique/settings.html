@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paramètres — Défis</title>
+  <link rel="stylesheet" href="interface.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <h1>Paramètres</h1>
+      <nav><a href="dashboard.html">Tableau de bord</a></nav>
+    </header>
+
+    <section class="card">
+      <h2>Protection et temps de détente</h2>
+      <div class="form-grid">
+        <label class="inline wide"><input id="enabled" type="checkbox"> Activer la protection</label>
+        <label>Délai de préparation
+          <select id="prep-delay"><option value="2">2 minutes</option><option value="3">3 minutes</option></select>
+        </label>
+        <label>Durées proposées (minutes, séparées par des virgules)
+          <input id="durations" placeholder="10, 15, 20, 30, 45, 60, 90, 120">
+        </label>
+        <label>Durée par défaut
+          <select id="default-duration"></select>
+        </label>
+      </div>
+      <div class="form-grid">
+        <label class="inline wide"><input id="general-pause-enabled" type="checkbox"> Activer la pause générale Chrome</label>
+        <label>Seuil de pause générale
+          <select id="general-pause-threshold">
+            <option value="20">20 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45" selected>45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+            <option value="custom">Durée personnalisée</option>
+          </select>
+        </label>
+        <label id="general-pause-custom-wrap" hidden>Durée personnalisée (minutes)
+          <input id="general-pause-custom" type="number" min="1" max="1440" value="45">
+        </label>
+      </div>
+      <h3>Catégories de défis actives</h3>
+      <div id="categories" class="categories"></div>
+      <div class="actions"><button id="save-settings" type="button">Enregistrer les paramètres</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Sites surveillés</h2>
+      <div id="site-list"></div>
+      <div class="form-grid">
+        <label>Ajouter un domaine ou une URL
+          <input id="new-site" placeholder="ex. youtube.com ou https://www.youtube.com">
+        </label>
+        <div class="actions"><button id="add-site" type="button" class="secondary">Ajouter à la liste</button></div>
+      </div>
+      <p class="muted">Les modifications sont appliquées après enregistrement des paramètres.</p>
+    </section>
+
+    <section class="card">
+      <h2>Bibliothèque de défis</h2>
+      <p class="muted">Tous les défis doivent être réalisables sans ordinateur, téléphone, tablette ou télévision.</p>
+      <div id="challenge-list" class="challenge-list"></div>
+      <h3>Ajouter un défi personnel</h3>
+      <form id="challenge-form" class="form-grid">
+        <label>Titre<input id="new-title" required placeholder="Lire 3 pages"></label>
+        <label>Quantité<input id="new-quantity" required placeholder="3 pages"></label>
+        <label class="wide">Description<textarea id="new-description" required placeholder="Action concrète à réaliser"></textarea></label>
+        <label>Durée estimée (minutes)<input id="new-duration" type="number" min="1" max="1440" required value="5"></label>
+        <label>Catégorie<select id="new-category"></select></label>
+        <div class="wide actions"><button type="submit">Ajouter à la liste</button></div>
+      </form>
+      <div class="actions">
+        <button id="save-challenges" type="button">Enregistrer les défis</button>
+        <button id="restore-challenges" type="button" class="secondary">Restaurer la bibliothèque initiale</button>
+      </div>
+    </section>
+    <p id="message" class="message" role="alert"></p>
+  </main>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

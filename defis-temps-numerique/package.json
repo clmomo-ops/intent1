@@ -1,0 +1,10 @@
+{
+  "name": "defis-temps-numerique",
+  "version": "3.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node --check background.js && node --check challenge.js && node --check categories.js && node --check challenge-library.js && node --check dashboard.js && node --check domains.js && node --check popup.js && node --check rules.js && node --check settings.js && node --check stats.js && node --check storage.js && node --check timer.js && node --check ui.js"
+  }
+}

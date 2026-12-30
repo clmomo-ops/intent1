@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Défis — Maîtrise du temps numérique",
+  "version": "3.1.0",
+  "description": "Transformez chaque tentation de scrolling en une petite activité constructive, puis choisissez votre temps de détente.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "idle",
+    "declarativeNetRequest",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://*.youtube.com/*",
+    "https://*.youtube.com/*",
+    "http://*.instagram.com/*",
+    "https://*.instagram.com/*",
+    "http://*.reddit.com/*",
+    "https://*.reddit.com/*",
+    "http://*.tiktok.com/*",
+    "https://*.tiktok.com/*",
+    "http://*.facebook.com/*",
+    "https://*.facebook.com/*",
+    "http://*.x.com/*",
+    "https://*.x.com/*",
+    "http://*.threads.net/*",
+    "https://*.threads.net/*",
+    "http://*.twitch.tv/*",
+    "https://*.twitch.tv/*",
+    "http://*.pinterest.com/*",
+    "https://*.pinterest.com/*",
+    "http://*.snapchat.com/*",
+    "https://*.snapchat.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Défis — ouvrir le panneau de contrôle",
+    "default_popup": "popup.html"
+  },
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "challenge.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

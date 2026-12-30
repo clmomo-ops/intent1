@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Une petite pause avant de continuer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <p class="eyebrow">TON DÉFI DU MOMENT</p>
+      <h1>Une petite pause avant de continuer</h1>
+      <p id="target-site" class="muted"></p>
+    </header>
+
+    <section id="challenge" class="challenge" hidden>
+      <div class="offline-badge"><span id="offline-icon" aria-hidden="true">🌿</span><span>Activité hors écran</span></div>
+      <h2 id="challenge-title"></h2>
+      <p id="challenge-description"></p>
+      <dl class="facts">
+        <div><dt>Quantité minimum</dt><dd id="challenge-quantity"></dd></div>
+        <div><dt>Durée estimée</dt><dd id="challenge-duration"></dd></div>
+        <div><dt>Catégorie</dt><dd id="challenge-category"></dd></div>
+      </dl>
+      <p class="quote">Et si tu faisais quelque chose loin de ton écran ?</p>
+    </section>
+
+    <p id="message" class="message" role="alert"></p>
+
+    <div id="start-panel" class="actions" hidden>
+      <button id="start" type="button">COMMENCER LE DÉFI</button>
+      <button id="another" type="button" class="secondary">AUTRE ACTIVITÉ</button>
+    </div>
+
+    <section id="timer-panel" class="timer-panel" hidden>
+      <p>Temps minimum restant</p>
+      <div id="clock" class="clock">00:00</div>
+      <button id="complete" type="button" disabled>DÉFI TERMINÉ</button>
+      <small>Le bouton se débloquera automatiquement à la fin du chronomètre.</small>
+    </section>
+
+    <section id="duration-panel" class="duration-panel" hidden>
+      <h2>Combien de temps souhaites-tu profiter de ce site ?</h2>
+      <div id="durations" class="durations"></div>
+      <label id="custom-wrap" class="custom" hidden>
+        <input id="custom-duration" type="number" min="1" max="1440" step="1" placeholder="Durée en minutes">
+        <span>minutes</span>
+      </label>
+      <button id="choose" type="button">ACCÉDER AU SITE</button>
+    </section>
+
+    <p id="redirect" class="redirect" hidden>Redirection vers le site initial…</p>
+  </main>
+  <script type="module" src="challenge.js"></script>
+</body>
+</html>

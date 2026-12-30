@@ -1,0 +1,1232 @@
+[
+  {
+    "id": "lecture-01",
+    "title": "Lire 3 pages de son livre",
+    "description": "Activité hors écran : lire 3 pages de son livre.",
+    "quantity": "3 pages",
+    "durationMinutes": 4,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-02",
+    "title": "Lire 5 pages de son livre",
+    "description": "Activité hors écran : lire 5 pages de son livre.",
+    "quantity": "5 pages",
+    "durationMinutes": 8,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-03",
+    "title": "Lire 1 chapitre",
+    "description": "Activité hors écran : lire 1 chapitre.",
+    "quantity": "1 chapitre",
+    "durationMinutes": 10,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-04",
+    "title": "Lire 1 poème",
+    "description": "Activité hors écran : lire 1 poème.",
+    "quantity": "1 poème",
+    "durationMinutes": 5,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-05",
+    "title": "Lire 2 pages d’un livre en anglais",
+    "description": "Activité hors écran : lire 2 pages d’un livre en anglais.",
+    "quantity": "2 pages",
+    "durationMinutes": 3,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-06",
+    "title": "Lire 3 pages d’un ouvrage historique",
+    "description": "Activité hors écran : lire 3 pages d’un ouvrage historique.",
+    "quantity": "3 pages",
+    "durationMinutes": 4,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-07",
+    "title": "Lire 2 pages d’un livre scientifique",
+    "description": "Activité hors écran : lire 2 pages d’un livre scientifique.",
+    "quantity": "2 pages",
+    "durationMinutes": 3,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-08",
+    "title": "Lire 5 minutes sans interruption",
+    "description": "Activité hors écran : lire 5 minutes sans interruption.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-09",
+    "title": "Relire 1 passage intéressant d’un livre",
+    "description": "Activité hors écran : relire 1 passage intéressant d’un livre.",
+    "quantity": "1 passage",
+    "durationMinutes": 5,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "lecture-10",
+    "title": "Découvrir 1 nouvel auteur dans un livre",
+    "description": "Activité hors écran : découvrir 1 nouvel auteur dans un livre.",
+    "quantity": "1 nouvel",
+    "durationMinutes": 5,
+    "category": "Lecture",
+    "categoryId": "lecture",
+    "active": true
+  },
+  {
+    "id": "etudes-01",
+    "title": "Résoudre 1 exercice de mathématiques sur papier",
+    "description": "Activité hors écran : résoudre 1 exercice de mathématiques sur papier.",
+    "quantity": "1 exercice",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-02",
+    "title": "Refaire 1 question ratée dans un exercice",
+    "description": "Activité hors écran : refaire 1 question ratée dans un exercice.",
+    "quantity": "1 question",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-03",
+    "title": "Réviser 3 formules mathématiques sur papier",
+    "description": "Activité hors écran : réviser 3 formules mathématiques sur papier.",
+    "quantity": "3 formules",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-04",
+    "title": "Apprendre 5 définitions de son cours",
+    "description": "Activité hors écran : apprendre 5 définitions de son cours.",
+    "quantity": "5 définitions",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-05",
+    "title": "Rédiger 5 lignes sur une notion de cours",
+    "description": "Activité hors écran : rédiger 5 lignes sur une notion de cours.",
+    "quantity": "5 lignes",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-06",
+    "title": "Faire 1 exercice de physique-chimie",
+    "description": "Activité hors écran : faire 1 exercice de physique-chimie.",
+    "quantity": "1 exercice",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-07",
+    "title": "Corriger 2 erreurs dans un ancien exercice",
+    "description": "Activité hors écran : corriger 2 erreurs dans un ancien exercice.",
+    "quantity": "2 erreurs",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-08",
+    "title": "Réaliser 5 calculs mentaux",
+    "description": "Activité hors écran : réaliser 5 calculs mentaux.",
+    "quantity": "5 calculs",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-09",
+    "title": "Apprendre 5 mots anglais dans son carnet",
+    "description": "Activité hors écran : apprendre 5 mots anglais dans son carnet.",
+    "quantity": "5 mots",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-10",
+    "title": "Écrire 5 phrases en anglais",
+    "description": "Activité hors écran : écrire 5 phrases en anglais.",
+    "quantity": "5 phrases",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-11",
+    "title": "Traduire 5 phrases du français vers l’anglais",
+    "description": "Activité hors écran : traduire 5 phrases du français vers l’anglais.",
+    "quantity": "5 phrases",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-12",
+    "title": "Réviser 10 flashcards papier",
+    "description": "Activité hors écran : réviser 10 flashcards papier.",
+    "quantity": "10 flashcards",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-13",
+    "title": "Réciter 3 définitions sans regarder son cours",
+    "description": "Activité hors écran : réciter 3 définitions sans regarder son cours.",
+    "quantity": "3 définitions",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-14",
+    "title": "Dessiner 1 schéma scientifique de mémoire",
+    "description": "Activité hors écran : dessiner 1 schéma scientifique de mémoire.",
+    "quantity": "1 schéma",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "etudes-15",
+    "title": "Faire 1 petite fiche de révision",
+    "description": "Activité hors écran : faire 1 petite fiche de révision.",
+    "quantity": "1 petite fiche",
+    "durationMinutes": 5,
+    "category": "Études et apprentissage sur papier",
+    "categoryId": "etudes",
+    "active": true
+  },
+  {
+    "id": "outdoor-01",
+    "title": "Localiser 5 sommets sur une carte papier",
+    "description": "Activité hors écran : localiser 5 sommets sur une carte papier.",
+    "quantity": "5 sommets",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-02",
+    "title": "Identifier 3 cols sur une carte IGN",
+    "description": "Activité hors écran : identifier 3 cols sur une carte IGN.",
+    "quantity": "3 cols",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-03",
+    "title": "Étudier 1 itinéraire sur une carte papier",
+    "description": "Activité hors écran : étudier 1 itinéraire sur une carte papier.",
+    "quantity": "1 itinéraire",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-04",
+    "title": "Apprendre 5 symboles cartographiques",
+    "description": "Activité hors écran : apprendre 5 symboles cartographiques.",
+    "quantity": "5 symboles",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-05",
+    "title": "Identifier 5 sommets des Alpes dans un atlas",
+    "description": "Activité hors écran : identifier 5 sommets des Alpes dans un atlas.",
+    "quantity": "5 sommets",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-06",
+    "title": "Reconnaître 3 types de relief sur une carte",
+    "description": "Activité hors écran : reconnaître 3 types de relief sur une carte.",
+    "quantity": "3 types",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-07",
+    "title": "Préparer le contenu de son sac de randonnée",
+    "description": "Activité hors écran : préparer le contenu de son sac de randonnée.",
+    "quantity": "1 sac",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-08",
+    "title": "Vérifier 5 éléments de son matériel outdoor",
+    "description": "Activité hors écran : vérifier 5 éléments de son matériel outdoor.",
+    "quantity": "5 éléments",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-09",
+    "title": "Nettoyer 1 paire de chaussures de randonnée",
+    "description": "Activité hors écran : nettoyer 1 paire de chaussures de randonnée.",
+    "quantity": "1 paire",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-10",
+    "title": "Entretenir 1 pièce de son équipement",
+    "description": "Activité hors écran : entretenir 1 pièce de son équipement.",
+    "quantity": "1 pièce",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-11",
+    "title": "Plier correctement 1 sac de randonnée",
+    "description": "Activité hors écran : plier correctement 1 sac de randonnée.",
+    "quantity": "1 sac",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-12",
+    "title": "Identifier 3 matériaux sur son équipement",
+    "description": "Activité hors écran : identifier 3 matériaux sur son équipement.",
+    "quantity": "3 matériaux",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-13",
+    "title": "Apprendre 5 termes techniques de l’alpinisme dans un livre",
+    "description": "Activité hors écran : apprendre 5 termes techniques de l’alpinisme dans un livre.",
+    "quantity": "5 termes",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-14",
+    "title": "Étudier 1 page d’un guide de montagne",
+    "description": "Activité hors écran : étudier 1 page d’un guide de montagne.",
+    "quantity": "1 page",
+    "durationMinutes": 5,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "outdoor-15",
+    "title": "Préparer une liste de matériel pour 1 randonnée",
+    "description": "Activité hors écran : préparer une liste de matériel pour 1 randonnée.",
+    "quantity": "1 liste",
+    "durationMinutes": 8,
+    "category": "Montagne et outdoor",
+    "categoryId": "outdoor",
+    "active": true
+  },
+  {
+    "id": "mecanique-01",
+    "title": "Dessiner 1 objet technique de mémoire",
+    "description": "Activité hors écran : dessiner 1 objet technique de mémoire.",
+    "quantity": "1 objet",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-02",
+    "title": "Faire le croquis d’une chaussure de randonnée",
+    "description": "Activité hors écran : faire le croquis d’une chaussure de randonnée.",
+    "quantity": "1 croquis",
+    "durationMinutes": 8,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-03",
+    "title": "Dessiner 1 système de semelle interchangeable",
+    "description": "Activité hors écran : dessiner 1 système de semelle interchangeable.",
+    "quantity": "1 système",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-04",
+    "title": "Imaginer 3 améliorations pour un sac à dos",
+    "description": "Activité hors écran : imaginer 3 améliorations pour un sac à dos.",
+    "quantity": "3 améliorations",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-05",
+    "title": "Dessiner 1 mécanisme simple sur papier",
+    "description": "Activité hors écran : dessiner 1 mécanisme simple sur papier.",
+    "quantity": "1 mécanisme",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-06",
+    "title": "Dessiner 1 montre outdoor",
+    "description": "Activité hors écran : dessiner 1 montre outdoor.",
+    "quantity": "1 montre",
+    "durationMinutes": 8,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-07",
+    "title": "Imaginer 3 fonctionnalités pour un équipement de montagne",
+    "description": "Activité hors écran : imaginer 3 fonctionnalités pour un équipement de montagne.",
+    "quantity": "3 fonctionnalités",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-08",
+    "title": "Dessiner 1 pièce mécanique",
+    "description": "Activité hors écran : dessiner 1 pièce mécanique.",
+    "quantity": "1 pièce",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-09",
+    "title": "Faire 1 petit croquis en perspective",
+    "description": "Activité hors écran : faire 1 petit croquis en perspective.",
+    "quantity": "1 petit croquis",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-10",
+    "title": "Dessiner 1 objet en vue de face et de côté",
+    "description": "Activité hors écran : dessiner 1 objet en vue de face et de côté.",
+    "quantity": "1 objet",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-11",
+    "title": "Imaginer 3 solutions à un problème technique",
+    "description": "Activité hors écran : imaginer 3 solutions à un problème technique.",
+    "quantity": "3 solutions",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-12",
+    "title": "Dessiner 1 logo sur papier",
+    "description": "Activité hors écran : dessiner 1 logo sur papier.",
+    "quantity": "1 logo",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-13",
+    "title": "Trouver 5 noms pour une marque outdoor",
+    "description": "Activité hors écran : trouver 5 noms pour une marque outdoor.",
+    "quantity": "5 noms",
+    "durationMinutes": 8,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-14",
+    "title": "Créer 1 petite fiche produit sur papier",
+    "description": "Activité hors écran : créer 1 petite fiche produit sur papier.",
+    "quantity": "1 petite fiche",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "mecanique-15",
+    "title": "Écrire 5 idées de produits innovants",
+    "description": "Activité hors écran : écrire 5 idées de produits innovants.",
+    "quantity": "5 idées",
+    "durationMinutes": 5,
+    "category": "Conception mécanique et innovation",
+    "categoryId": "mecanique",
+    "active": true
+  },
+  {
+    "id": "culture-01",
+    "title": "Apprendre 3 dates historiques dans un livre",
+    "description": "Activité hors écran : apprendre 3 dates historiques dans un livre.",
+    "quantity": "3 dates",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-02",
+    "title": "Lire 2 pages sur un personnage historique",
+    "description": "Activité hors écran : lire 2 pages sur un personnage historique.",
+    "quantity": "2 pages",
+    "durationMinutes": 3,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-03",
+    "title": "Mémoriser 5 capitales à l’aide d’un atlas papier",
+    "description": "Activité hors écran : mémoriser 5 capitales à l’aide d’un atlas papier.",
+    "quantity": "5 capitales",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-04",
+    "title": "Apprendre 3 citations et leurs auteurs",
+    "description": "Activité hors écran : apprendre 3 citations et leurs auteurs.",
+    "quantity": "3 citations",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-05",
+    "title": "Lire 1 page d’un ouvrage philosophique",
+    "description": "Activité hors écran : lire 1 page d’un ouvrage philosophique.",
+    "quantity": "1 page",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-06",
+    "title": "Découvrir 1 invention dans une encyclopédie",
+    "description": "Activité hors écran : découvrir 1 invention dans une encyclopédie.",
+    "quantity": "1 invention",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-07",
+    "title": "Apprendre 5 mots de vocabulaire français",
+    "description": "Activité hors écran : apprendre 5 mots de vocabulaire français.",
+    "quantity": "5 mots",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-08",
+    "title": "Lire 2 pages sur une civilisation ancienne",
+    "description": "Activité hors écran : lire 2 pages sur une civilisation ancienne.",
+    "quantity": "2 pages",
+    "durationMinutes": 3,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-09",
+    "title": "Mémoriser 5 pays sur une carte papier",
+    "description": "Activité hors écran : mémoriser 5 pays sur une carte papier.",
+    "quantity": "5 pays",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-10",
+    "title": "Apprendre 3 noms de montagnes célèbres",
+    "description": "Activité hors écran : apprendre 3 noms de montagnes célèbres.",
+    "quantity": "3 noms",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-11",
+    "title": "Lire 1 page sur un scientifique",
+    "description": "Activité hors écran : lire 1 page sur un scientifique.",
+    "quantity": "1 page",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-12",
+    "title": "Retenir 3 informations d’un texte lu",
+    "description": "Activité hors écran : retenir 3 informations d’un texte lu.",
+    "quantity": "3 informations",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "culture-13",
+    "title": "Écrire un résumé de 5 phrases sur un sujet",
+    "description": "Activité hors écran : écrire un résumé de 5 phrases sur un sujet.",
+    "quantity": "5 phrases",
+    "durationMinutes": 5,
+    "category": "Culture générale et réflexion",
+    "categoryId": "culture",
+    "active": true
+  },
+  {
+    "id": "sport-01",
+    "title": "Marcher dehors pendant 5 minutes",
+    "description": "Activité hors écran : marcher dehors pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-02",
+    "title": "Faire une promenade de 10 minutes sans téléphone",
+    "description": "Activité hors écran : faire une promenade de 10 minutes sans téléphone.",
+    "quantity": "10 minutes",
+    "durationMinutes": 10,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-03",
+    "title": "Faire 3 minutes de mobilité des chevilles",
+    "description": "Activité hors écran : faire 3 minutes de mobilité des chevilles.",
+    "quantity": "3 minutes",
+    "durationMinutes": 3,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-04",
+    "title": "Faire 3 minutes de mobilité des hanches",
+    "description": "Activité hors écran : faire 3 minutes de mobilité des hanches.",
+    "quantity": "3 minutes",
+    "durationMinutes": 3,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-05",
+    "title": "Prendre l’air pendant 5 minutes",
+    "description": "Activité hors écran : prendre l’air pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-06",
+    "title": "Marcher pendant 500 mètres",
+    "description": "Activité hors écran : marcher pendant 500 mètres.",
+    "quantity": "500 mètres",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-07",
+    "title": "Faire une petite promenade dans son quartier",
+    "description": "Activité hors écran : faire une petite promenade dans son quartier.",
+    "quantity": "1 promenade",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-08",
+    "title": "Préparer ses affaires de sport pendant 3 minutes",
+    "description": "Activité hors écran : préparer ses affaires de sport pendant 3 minutes.",
+    "quantity": "3 minutes",
+    "durationMinutes": 3,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-09",
+    "title": "Ranger son matériel de course",
+    "description": "Activité hors écran : ranger son matériel de course.",
+    "quantity": "1 session",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-10",
+    "title": "Nettoyer 1 paire de chaussures de sport",
+    "description": "Activité hors écran : nettoyer 1 paire de chaussures de sport.",
+    "quantity": "1 paire",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "sport-11",
+    "title": "Observer la nature pendant 5 minutes",
+    "description": "Activité hors écran : observer la nature pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Sport et mouvement",
+    "categoryId": "sport",
+    "active": true
+  },
+  {
+    "id": "menage-01",
+    "title": "Ranger 10 objets",
+    "description": "Activité hors écran : ranger 10 objets.",
+    "quantity": "10 objets",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-02",
+    "title": "Ranger son bureau pendant 5 minutes",
+    "description": "Activité hors écran : ranger son bureau pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-03",
+    "title": "Ranger 1 tiroir",
+    "description": "Activité hors écran : ranger 1 tiroir.",
+    "quantity": "1 tiroir",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-04",
+    "title": "Plier 5 vêtements",
+    "description": "Activité hors écran : plier 5 vêtements.",
+    "quantity": "5 vêtements",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-05",
+    "title": "Ranger 5 livres",
+    "description": "Activité hors écran : ranger 5 livres.",
+    "quantity": "5 livres",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-06",
+    "title": "Nettoyer ses chaussures",
+    "description": "Activité hors écran : nettoyer ses chaussures.",
+    "quantity": "1 paire",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-07",
+    "title": "Faire son lit",
+    "description": "Activité hors écran : faire son lit.",
+    "quantity": "1 lit",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-08",
+    "title": "Aérer sa chambre pendant 5 minutes",
+    "description": "Activité hors écran : aérer sa chambre pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-09",
+    "title": "Ranger son sac pendant 5 minutes",
+    "description": "Activité hors écran : ranger son sac pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-10",
+    "title": "Nettoyer 1 étagère",
+    "description": "Activité hors écran : nettoyer 1 étagère.",
+    "quantity": "1 étagère",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-11",
+    "title": "Arroser les plantes",
+    "description": "Activité hors écran : arroser les plantes.",
+    "quantity": "1 session",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-12",
+    "title": "Ranger 5 objets qui traînent",
+    "description": "Activité hors écran : ranger 5 objets qui traînent.",
+    "quantity": "5 objets",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-13",
+    "title": "Préparer ses vêtements pour demain",
+    "description": "Activité hors écran : préparer ses vêtements pour demain.",
+    "quantity": "1 tenue",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-14",
+    "title": "Faire la vaisselle pendant 5 minutes",
+    "description": "Activité hors écran : faire la vaisselle pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "menage-15",
+    "title": "Préparer son sac pour le lendemain",
+    "description": "Activité hors écran : préparer son sac pour le lendemain.",
+    "quantity": "1 sac",
+    "durationMinutes": 5,
+    "category": "Vie quotidienne et activités pratiques",
+    "categoryId": "menage",
+    "active": true
+  },
+  {
+    "id": "creativite-01",
+    "title": "Dessiner 1 paysage",
+    "description": "Activité hors écran : dessiner 1 paysage.",
+    "quantity": "1 paysage",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-02",
+    "title": "Dessiner 1 objet présent dans la pièce",
+    "description": "Activité hors écran : dessiner 1 objet présent dans la pièce.",
+    "quantity": "1 objet",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-03",
+    "title": "Faire 1 croquis de montagne",
+    "description": "Activité hors écran : faire 1 croquis de montagne.",
+    "quantity": "1 croquis",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-04",
+    "title": "Écrire 5 lignes dans un carnet",
+    "description": "Activité hors écran : écrire 5 lignes dans un carnet.",
+    "quantity": "5 lignes",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-05",
+    "title": "Inventer 5 noms de marque",
+    "description": "Activité hors écran : inventer 5 noms de marque.",
+    "quantity": "5 noms",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-06",
+    "title": "Dessiner 1 logo",
+    "description": "Activité hors écran : dessiner 1 logo.",
+    "quantity": "1 logo",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-07",
+    "title": "Faire 1 origami simple",
+    "description": "Activité hors écran : faire 1 origami simple.",
+    "quantity": "1 origami",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-08",
+    "title": "Écrire 1 courte histoire de 5 phrases",
+    "description": "Activité hors écran : écrire 1 courte histoire de 5 phrases.",
+    "quantity": "1 histoire de 5 phrases",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-09",
+    "title": "Dessiner une carte imaginaire",
+    "description": "Activité hors écran : dessiner une carte imaginaire.",
+    "quantity": "1 carte",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-10",
+    "title": "Réaliser 1 petit croquis architectural",
+    "description": "Activité hors écran : réaliser 1 petit croquis architectural.",
+    "quantity": "1 petit croquis",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-11",
+    "title": "Prendre 5 minutes pour dessiner librement",
+    "description": "Activité hors écran : prendre 5 minutes pour dessiner librement.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "creativite-12",
+    "title": "Écrire 3 idées de projets dans un carnet",
+    "description": "Activité hors écran : écrire 3 idées de projets dans un carnet.",
+    "quantity": "3 idées",
+    "durationMinutes": 5,
+    "category": "Créativité et activités manuelles",
+    "categoryId": "creativite",
+    "active": true
+  },
+  {
+    "id": "deconnexion-01",
+    "title": "Rester 5 minutes sans aucun écran",
+    "description": "Activité hors écran : rester 5 minutes sans aucun écran.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-02",
+    "title": "Écouter 1 morceau de musique sans consulter d’écran",
+    "description": "Activité hors écran : écouter 1 morceau de musique sans consulter d’écran.",
+    "quantity": "1 morceau",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-03",
+    "title": "S’asseoir tranquillement pendant 3 minutes",
+    "description": "Activité hors écran : s’asseoir tranquillement pendant 3 minutes.",
+    "quantity": "3 minutes",
+    "durationMinutes": 3,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-04",
+    "title": "Regarder le paysage pendant 5 minutes",
+    "description": "Activité hors écran : regarder le paysage pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-05",
+    "title": "Sortir prendre l’air pendant 5 minutes",
+    "description": "Activité hors écran : sortir prendre l’air pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-06",
+    "title": "Lire 3 pages d’un livre",
+    "description": "Activité hors écran : lire 3 pages d’un livre.",
+    "quantity": "3 pages",
+    "durationMinutes": 4,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-07",
+    "title": "Passer 5 minutes dans le jardin",
+    "description": "Activité hors écran : passer 5 minutes dans le jardin.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-08",
+    "title": "Prendre 5 minutes de calme dans une autre pièce",
+    "description": "Activité hors écran : prendre 5 minutes de calme dans une autre pièce.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "deconnexion-09",
+    "title": "Faire une pause de 5 minutes loin du bureau",
+    "description": "Activité hors écran : faire une pause de 5 minutes loin du bureau.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Déconnexion et repos",
+    "categoryId": "deconnexion",
+    "active": true
+  },
+  {
+    "id": "social-01",
+    "title": "Discuter 5 minutes avec un membre de sa famille",
+    "description": "Activité hors écran : discuter 5 minutes avec un membre de sa famille.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-02",
+    "title": "Aider quelqu’un pendant 5 minutes",
+    "description": "Activité hors écran : aider quelqu’un pendant 5 minutes.",
+    "quantity": "5 minutes",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-03",
+    "title": "Proposer une promenade à quelqu’un",
+    "description": "Activité hors écran : proposer une promenade à quelqu’un.",
+    "quantity": "1 proposition",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-04",
+    "title": "Préparer une activité pour le week-end",
+    "description": "Activité hors écran : préparer une activité pour le week-end.",
+    "quantity": "1 activité de week-end",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-05",
+    "title": "Remercier quelqu’un pour un service rendu",
+    "description": "Activité hors écran : remercier quelqu’un pour un service rendu.",
+    "quantity": "1 remerciement",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-06",
+    "title": "Passer 10 minutes avec un proche sans téléphone",
+    "description": "Activité hors écran : passer 10 minutes avec un proche sans téléphone.",
+    "quantity": "10 minutes",
+    "durationMinutes": 10,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-07",
+    "title": "Aider à préparer un repas",
+    "description": "Activité hors écran : aider à préparer un repas.",
+    "quantity": "1 repas",
+    "durationMinutes": 10,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  },
+  {
+    "id": "social-08",
+    "title": "Partager une connaissance apprise récemment",
+    "description": "Activité hors écran : partager une connaissance apprise récemment.",
+    "quantity": "1 partage",
+    "durationMinutes": 5,
+    "category": "Relations et vie sociale",
+    "categoryId": "social",
+    "active": true
+  }
+]
