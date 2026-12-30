@@ -26,6 +26,7 @@ Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Faceb
 - Les paramètres, la bibliothèque et les statistiques sont stockés localement. Aucune donnée n’est transmise à un serveur.
 - L’icône Chrome ouvre un popup avec l’état de la protection, les défis du jour, les détentes actives et le temps restant avant la pause générale.
 - La pause générale est indépendante des sites surveillés : son seuil est réglable de 20 à 90 minutes ou personnalisé, et elle peut être désactivée.
+- Elle fonctionne sur toute navigation HTTP/HTTPS, y compris les recherches Google, Bing ou DuckDuckGo, la documentation et les sites professionnels, avec conservation de l’URL complète.
 - Le compteur général cumule le temps actif de Chrome sans redémarrer à chaque changement d’onglet et s’arrête lorsque Chrome perd le premier plan ou que le système est inactif.
 - La page de défi propose un bouton « Autre activité », un badge « Activité hors écran » avec icône de catégorie et le message « Et si tu faisais quelque chose loin de ton écran ? ».
 - La page de défi utilise un design Glassmorphism.

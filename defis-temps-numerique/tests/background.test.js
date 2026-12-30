@@ -49,7 +49,7 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     const tabUpdates = [];
     const tabs = new Map([
       [1, { id: 1, url: 'chrome-extension://test/challenge.html' }],
-      [2, { id: 2, url: 'https://example.com' }]
+      [2, { id: 2, url: 'https://www.google.com/search?q=physique+chimie' }]
     ]);
     let activeTabId = 1;
     let focused = true;
@@ -249,7 +249,7 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     });
     assert.equal(generalSettings.ok, true);
     activeTabId = 2;
-    tabs.get(2).url = 'https://example.com';
+    tabs.get(2).url = 'https://www.google.com/search?q=physique+chimie';
     await events.activated.emit({ tabId: 2, windowId: 1 });
     await flush();
     now += 61_000;
@@ -259,7 +259,7 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     assert.equal(navigation.pending[2].kind, 'general');
     assert.ok(tabs.get(2).url.startsWith('chrome-extension://test/challenge.html#'));
 
-    const generalOpened = await send('CHALLENGE_OPEN', { targetUrl: 'https://example.com' }, 2);
+    const generalOpened = await send('CHALLENGE_OPEN', { targetUrl: 'https://www.google.com/search?q=physique+chimie' }, 2);
     assert.equal(generalOpened.ok, true);
     assert.equal(generalOpened.data.kind, 'general');
     const another = await send('CHALLENGE_ANOTHER', {}, 2);
@@ -270,7 +270,7 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     const generalCompleted = await send('CHALLENGE_COMPLETE', {}, 2);
     assert.equal(generalCompleted.ok, true);
     assert.equal(generalCompleted.data.status, 'general-completed');
-    assert.equal(tabs.get(2).url, 'https://example.com');
+    assert.equal(tabs.get(2).url, 'https://www.google.com/search?q=physique+chimie');
     navigation = (await session.get('navigation')).navigation;
     assert.equal(navigation.pending[2], undefined);
     assert.equal(navigation.browser.accumulatedMs, 0);
