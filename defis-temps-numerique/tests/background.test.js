@@ -124,9 +124,9 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     await import('../background.js');
     await flush();
 
-    const send = (type, data = {}) => new Promise((resolve, reject) => {
+    const send = (type, data = {}, tabId = 1) => new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error(`Timeout pour ${type}`)), 2000);
-      events.message.listeners[0]({ type, ...data }, { tab: { id: 1 } }, response => {
+      events.message.listeners[0]({ type, ...data }, { tab: { id: tabId } }, response => {
         clearTimeout(timeout);
         resolve(response);
       });
@@ -226,6 +226,54 @@ test('parcourt le défi, l’autorisation par onglet et son expiration', async (
     assert.equal(enabled.ok, true);
     assert.equal(enabled.data.enabled, true);
     assert.equal(dynamicRules.length, 10);
+
+    await local.set({
+      challenges: [
+        challenge,
+        {
+          ...challenge,
+          id: 'sport-test',
+          title: 'Faire 10 squats',
+          quantity: '10 squats',
+          durationMinutes: 3,
+          category: 'Sport et mouvement',
+          categoryId: 'sport'
+        }
+      ]
+    });
+    const generalSettings = await send('SAVE_SETTINGS', {
+      settings: {
+        ...interfaceState.data.settings,
+        generalPause: { enabled: true, thresholdMinutes: 1 }
+      }
+    });
+    assert.equal(generalSettings.ok, true);
+    activeTabId = 2;
+    tabs.get(2).url = 'https://example.com';
+    await events.activated.emit({ tabId: 2, windowId: 1 });
+    await flush();
+    now += 61_000;
+    await events.alarm.emit({ name: 'active-tracking' });
+    await flush();
+    navigation = (await session.get('navigation')).navigation;
+    assert.equal(navigation.pending[2].kind, 'general');
+    assert.ok(tabs.get(2).url.startsWith('chrome-extension://test/challenge.html#'));
+
+    const generalOpened = await send('CHALLENGE_OPEN', { targetUrl: 'https://example.com' }, 2);
+    assert.equal(generalOpened.ok, true);
+    assert.equal(generalOpened.data.kind, 'general');
+    const another = await send('CHALLENGE_ANOTHER', {}, 2);
+    assert.equal(another.ok, true);
+    assert.notEqual(another.data.challenge.id, generalOpened.data.challenge.id);
+    await send('CHALLENGE_START', {}, 2);
+    now += 7 * 60_000 + 1_000;
+    const generalCompleted = await send('CHALLENGE_COMPLETE', {}, 2);
+    assert.equal(generalCompleted.ok, true);
+    assert.equal(generalCompleted.data.status, 'general-completed');
+    assert.equal(tabs.get(2).url, 'https://example.com');
+    navigation = (await session.get('navigation')).navigation;
+    assert.equal(navigation.pending[2], undefined);
+    assert.equal(navigation.browser.accumulatedMs, 0);
   } finally {
     Date.now = originalNow;
     delete globalThis.chrome;

@@ -25,6 +25,19 @@ function renderDefaultDurations() {
   select.onchange = () => { settings.defaultRelaxationMinutes = Number(select.value); };
 }
 
+function renderGeneralPause() {
+  const generalPause = settings.generalPause;
+  const choices = [20, 30, 45, 60, 90];
+  const custom = !choices.includes(generalPause.thresholdMinutes);
+  $('general-pause-enabled').checked = generalPause.enabled;
+  $('general-pause-threshold').value = custom ? 'custom' : String(generalPause.thresholdMinutes);
+  $('general-pause-custom-wrap').hidden = !custom;
+  $('general-pause-custom').value = custom ? generalPause.thresholdMinutes : 45;
+  $('general-pause-threshold').onchange = () => {
+    $('general-pause-custom-wrap').hidden = $('general-pause-threshold').value !== 'custom';
+  };
+}
+
 function renderCategories() {
   const container = $('categories');
   container.replaceChildren();
@@ -173,6 +186,7 @@ async function refresh() {
   $('enabled').onchange = () => { settings.enabled = $('enabled').checked; };
   $('durations').value = settings.relaxationDurations.join(', ');
   renderDefaultDurations();
+  renderGeneralPause();
   renderCategories();
   renderSites();
   renderChallengeList();
@@ -208,6 +222,17 @@ async function saveSettings() {
       settings.defaultRelaxationMinutes = settings.relaxationDurations.includes(30)
         ? 30 : settings.relaxationDurations[0];
     }
+    const thresholdChoice = $('general-pause-threshold').value;
+    const thresholdMinutes = thresholdChoice === 'custom'
+      ? Number($('general-pause-custom').value)
+      : Number(thresholdChoice);
+    if (!Number.isInteger(thresholdMinutes) || thresholdMinutes < 1 || thresholdMinutes > 1440) {
+      throw new Error('Le seuil de pause générale est invalide.');
+    }
+    settings.generalPause = {
+      enabled: $('general-pause-enabled').checked,
+      thresholdMinutes
+    };
     await requestPermissionsForNewSites();
     const response = await sendMessage('SAVE_SETTINGS', { settings });
     if (!response?.ok) throw new Error(response?.error || 'Enregistrement impossible.');

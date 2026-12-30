@@ -41,6 +41,12 @@ export function recordAttempt(stats, now = Date.now()) {
   return next;
 }
 
+export function recordProposal(stats, now = Date.now()) {
+  const next = normalizeStats(stats, now);
+  next.today.proposed += 1;
+  return next;
+}
+
 export function recordCompletion(stats, pending, completedAt = Date.now()) {
   const next = normalizeStats(stats, completedAt);
   const historyId = pending.historyId || pending.id;
@@ -58,6 +64,7 @@ export function recordCompletion(stats, pending, completedAt = Date.now()) {
     challengeId: pending.challengeId,
     challengeTitle: pending.challengeTitle,
     category: pending.category,
+    kind: pending.kind || 'site',
     completed: true,
     durationMs,
     relaxationMs: null

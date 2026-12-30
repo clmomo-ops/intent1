@@ -1,4 +1,4 @@
-import { sendMessage } from './ui.js';
+import { formatDuration, sendMessage } from './ui.js';
 
 const $ = id => document.getElementById(id);
 let currentSettings = null;
@@ -17,6 +17,16 @@ async function refresh() {
   $('status').textContent = data.settings.enabled === false
     ? 'Protection désactivée'
     : `${data.stats.today.proposed} tentative(s) aujourd’hui`;
+  const generalPause = data.settings.generalPause;
+  if (!generalPause.enabled) {
+    $('general-pause').textContent = 'Pause générale désactivée';
+  } else {
+    const accumulated = data.navigation.browser?.accumulatedMs || 0;
+    const remaining = Math.max(0, generalPause.thresholdMinutes * 60_000 - accumulated);
+    $('general-pause').textContent = remaining > 0
+      ? `Pause générale dans ${formatDuration(remaining)}`
+      : 'Pause générale disponible';
+  }
   $('message').textContent = '';
 }
 

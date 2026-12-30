@@ -34,6 +34,11 @@ test('applique les paramètres par défaut et normalise les sites', () => {
   const disabled = normalizeSettings({ enabled: false, disabledCategories: ['sport', 'inconnue'] });
   assert.equal(disabled.enabled, false);
   assert.deepEqual(disabled.disabledCategories, ['sport']);
+  assert.equal(normalizeSettings().generalPause.thresholdMinutes, 45);
+  assert.deepEqual(
+    normalizeSettings({ generalPause: { enabled: false, thresholdMinutes: 20 } }).generalPause,
+    { enabled: false, thresholdMinutes: 20 }
+  );
 });
 
 test('conserve l’état de navigation dans le stockage de session', async () => {

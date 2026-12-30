@@ -47,6 +47,7 @@ function formatMinutes(minutes) {
 function showError(error) {
   $('message').textContent = error?.message || String(error);
   $('start').disabled = true;
+  $('another').disabled = true;
   $('complete').disabled = true;
   $('choose').disabled = true;
 }
@@ -133,7 +134,14 @@ function render(data) {
     $('duration-panel').hidden = true;
     startTicker();
   } else if (data.status === 'completed') {
-    showDurations(data);
+    if (data.kind === 'general') {
+      $('start-panel').hidden = true;
+      $('timer-panel').hidden = true;
+      $('duration-panel').hidden = true;
+      $('redirect').hidden = false;
+    } else {
+      showDurations(data);
+    }
   }
 }
 
@@ -144,11 +152,31 @@ $('start').onclick = async () => {
   else showError(response?.error || 'Impossible de démarrer le défi.');
 };
 
+$('another').onclick = async () => {
+  $('another').disabled = true;
+  const response = await send('CHALLENGE_ANOTHER');
+  if (response?.ok) render(response.data);
+  else {
+    showError(response?.error || 'Impossible de changer d’activité.');
+    if (current?.status === 'pending') {
+      $('start').disabled = false;
+      $('another').disabled = false;
+    }
+  }
+};
+
 $('complete').onclick = async () => {
   $('complete').disabled = true;
   const response = await send('CHALLENGE_COMPLETE');
-  if (response?.ok) showDurations(response.data);
-  else {
+  if (response?.ok) {
+    if (response.data.status === 'general-completed') {
+      $('timer-panel').hidden = true;
+      $('duration-panel').hidden = true;
+      $('redirect').hidden = false;
+    } else {
+      showDurations(response.data);
+    }
+  } else {
     showError(response?.error || 'Validation impossible pour le moment.');
     if (current?.endsAt) startTicker();
   }

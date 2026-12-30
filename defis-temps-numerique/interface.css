@@ -78,3 +78,57 @@ th { color: #687588; font-weight: 650; }
   .form-grid, .challenge-edit { grid-template-columns: 1fr; }
   .challenge-edit .wide, .form-grid .wide { grid-column: auto; }
 }
+
+body {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 10% 15%, rgba(165, 180, 252, .52), transparent 34%),
+    radial-gradient(circle at 90% 85%, rgba(103, 232, 249, .42), transparent 38%),
+    linear-gradient(135deg, #f8faff 0%, #eef2ff 52%, #f0fdfa 100%);
+}
+
+body::before, body::after {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  filter: blur(75px);
+  opacity: .42;
+  pointer-events: none;
+}
+
+body::before { top: -150px; left: -120px; background: #c7d2fe; }
+body::after { right: -140px; bottom: -160px; background: #a5f3fc; }
+.page, .popup { position: relative; z-index: 1; }
+.card, .stat, .popup-stats div, .site-row, details.challenge-row {
+  border: 1px solid rgba(255, 255, 255, .72);
+  background: rgba(255, 255, 255, .58);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 18px 55px rgba(71, 85, 135, .12);
+}
+.card { border-radius: 22px; }
+.stat, .popup-stats div { border-radius: 16px; }
+button {
+  border: 1px solid rgba(255, 255, 255, .38);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 10px 25px rgba(99, 102, 241, .23);
+}
+button.secondary {
+  border-color: rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .55);
+  color: #4c1d95;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+button.danger { background: rgba(248, 231, 231, .75); color: #9b3434; }
+input, select, textarea {
+  border-color: rgba(255, 255, 255, .82);
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+th, td { border-color: rgba(255, 255, 255, .55); }

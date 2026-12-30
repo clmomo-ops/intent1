@@ -1,6 +1,6 @@
 # Défis — Maîtrise du temps numérique
 
-Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`. La présente livraison correspond à la **phase 1** du cahier des charges, avec une interface de contrôle : interception des sites surveillés, bibliothèque de 150 défis, page de défi, chronomètre, validation, choix du temps de détente, retour à l’URL initiale, popup, tableau de bord et paramètres.
+Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`. La version **3.0.0** cible les priorités du cahier des charges v3.0 : gestion fiable du temps, bibliothèque de 150 défis personnalisable et interface Glassmorphism. Elle inclut l’interception des sites, les défis, le temps de détente, la pause générale configurable de Chrome, le popup, le tableau de bord et les paramètres.
 
 ## Installation
 
@@ -9,7 +9,7 @@ Extension Google Chrome Manifest V3, développée dans `defis-temps-numerique/`.
 3. Choisir « Charger l’extension non empaquetée ».
 4. Sélectionner le dossier `defis-temps-numerique/`.
 
-Une archive prête à l’emploi est également fournie : `defis_chrome_v1.1.0.zip`. Décompressez-la puis sélectionnez le dossier extrait dans Chrome.
+Une archive prête à l’emploi est également fournie : `defis_chrome_v3.0.0.zip`. Décompressez-la puis sélectionnez le dossier extrait dans Chrome.
 
 Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Facebook, X, Threads, Twitch, Pinterest et Snapchat, ainsi que leurs sous-domaines.
 
@@ -23,7 +23,10 @@ Les sites surveillés par défaut sont YouTube, Instagram, Reddit, TikTok, Faceb
 - Le temps de détente est décompté uniquement lorsque l’onglet autorisé est actif, que Chrome est au premier plan et que le système n’est pas inactif.
 - La fermeture de l’onglet supprime son autorisation. La fermeture de Chrome efface les règles et l’état de session, comme demandé.
 - Les paramètres, la bibliothèque et les statistiques sont stockés localement. Aucune donnée n’est transmise à un serveur.
-- L’icône Chrome ouvre un popup avec l’état de la protection, les défis du jour et les détentes actives.
+- L’icône Chrome ouvre un popup avec l’état de la protection, les défis du jour, les détentes actives et le temps restant avant la pause générale.
+- La pause générale est indépendante des sites surveillés : son seuil est réglable de 20 à 90 minutes ou personnalisé, et elle peut être désactivée.
+- Le compteur général cumule le temps actif de Chrome sans redémarrer à chaque changement d’onglet et s’arrête lorsque Chrome perd le premier plan ou que le système est inactif.
+- La page de défi propose un bouton « Autre activité » et utilise un design Glassmorphism.
 - Le tableau de bord affiche les statistiques, la répartition par catégorie et l’historique.
 - Les paramètres permettent d’activer/désactiver la protection, de gérer les sites et catégories, de modifier les durées et de gérer la bibliothèque de défis.
 
@@ -56,4 +59,5 @@ Les tests utilisent uniquement le runner Node.js intégré, sans dépendance ext
 
 - Les règles DNR agissent sur la pile réseau. Les navigations particulières gérées par un service web ou certaines restaurations peuvent nécessiter des tests complémentaires.
 - Le temps actif est une estimation événementielle complétée par une alarme d’une minute et `chrome.idle`, pas une mesure forensique.
-- La phase 2 (seuils par site, pause générale et horaires de liberté), la phase 3 (graphiques et objectifs avancés) et la phase 4 (campagne de tests Chrome) ne sont pas incluses dans cette livraison.
+- Les seuils de temps par site, les horaires de liberté et les objectifs avancés ne sont pas inclus dans cette livraison.
+- Le compteur général est une estimation événementielle complétée par une alarme d’une minute et `chrome.idle`.

@@ -21,7 +21,8 @@ export const DEFAULT_SETTINGS = {
   prepDelayMinutes: 2,
   relaxationDurations: [10, 15, 20, 30, 45, 60, 90, 120],
   defaultRelaxationMinutes: 30,
-  disabledCategories: []
+  disabledCategories: [],
+  generalPause: { enabled: true, thresholdMinutes: 45 }
 };
 
 const SETTINGS_KEY = 'settings';
@@ -30,7 +31,7 @@ const STATS_KEY = 'stats';
 const NAVIGATION_KEY = 'navigation';
 
 export function emptyNavigationState() {
-  return { pending: {}, authorizations: {}, tracking: null };
+  return { pending: {}, authorizations: {}, tracking: null, browser: { accumulatedMs: 0, since: null } };
 }
 
 export function normalizeSettings(settings) {
@@ -55,13 +56,24 @@ export function normalizeSettings(settings) {
   const disabledCategories = Array.isArray(input.disabledCategories)
     ? [...new Set(input.disabledCategories.filter(isCategoryId))]
     : [];
+  const generalPauseInput = input.generalPause && typeof input.generalPause === 'object'
+    ? input.generalPause
+    : {};
+  const requestedThreshold = Number(generalPauseInput.thresholdMinutes);
+  const generalPause = {
+    enabled: generalPauseInput.enabled !== false,
+    thresholdMinutes: Number.isInteger(requestedThreshold) && requestedThreshold >= 1 && requestedThreshold <= 1440
+      ? requestedThreshold
+      : DEFAULT_SETTINGS.generalPause.thresholdMinutes
+  };
   return {
     enabled: input.enabled !== false,
     sites,
     prepDelayMinutes,
     relaxationDurations: durations,
     defaultRelaxationMinutes,
-    disabledCategories
+    disabledCategories,
+    generalPause
   };
 }
 
@@ -112,10 +124,15 @@ export async function getNavigationState() {
   const data = await chrome.storage.session.get(NAVIGATION_KEY);
   const state = data[NAVIGATION_KEY];
   if (!state || typeof state !== 'object') return emptyNavigationState();
+  const browser = state.browser && typeof state.browser === 'object' ? state.browser : {};
   return {
     pending: state.pending && typeof state.pending === 'object' ? state.pending : {},
     authorizations: state.authorizations && typeof state.authorizations === 'object' ? state.authorizations : {},
-    tracking: state.tracking && typeof state.tracking === 'object' ? state.tracking : null
+    tracking: state.tracking && typeof state.tracking === 'object' ? state.tracking : null,
+    browser: {
+      accumulatedMs: Math.max(0, Number(browser.accumulatedMs) || 0),
+      since: Number.isFinite(browser.since) ? browser.since : null
+    }
   };
 }
 

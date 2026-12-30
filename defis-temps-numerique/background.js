@@ -16,13 +16,14 @@ import {
   saveSettings,
   saveStats
 } from './storage.js';
-import { recordAttempt, recordCompletion, recordRelaxation } from './stats.js';
+import { recordAttempt, recordCompletion, recordProposal, recordRelaxation } from './stats.js';
 
 const TRACKING_ALARM = 'active-tracking';
 const MESSAGE_TYPES = new Set([
   'CHALLENGE_OPEN',
   'CHALLENGE_START',
   'CHALLENGE_COMPLETE',
+  'CHALLENGE_ANOTHER',
   'RELAXATION_CHOOSE',
   'GET_INTERFACE_STATE',
   'SAVE_SETTINGS',
@@ -73,6 +74,7 @@ async function rebuildDynamicRules(settings) {
 function challengePayload(pending, settings) {
   return {
     targetUrl: pending.targetUrl,
+    kind: pending.kind || 'site',
     status: pending.status,
     endsAt: pending.endsAt || null,
     challenge: {
@@ -92,9 +94,6 @@ async function openChallenge(tabId, targetUrl) {
   if (!Number.isInteger(tabId)) throw new Error('Onglet introuvable.');
   if (!isHttpUrl(targetUrl)) throw new Error('URL initiale invalide.');
   const settings = await getSettings();
-  const site = findMonitoredSite(settings.sites, targetUrl);
-  if (!site) throw new Error('Cette URL ne correspond à aucun site surveillé.');
-
   const state = await getNavigationState();
   const now = Date.now();
   settleTracking(state, now);
@@ -103,6 +102,9 @@ async function openChallenge(tabId, targetUrl) {
   if (existing && existing.targetUrl === targetUrl && Array.isArray(challenges)) {
     const challenge = challenges.find(item => item.id === existing.challengeId);
     if (challenge) {
+      if (existing.kind !== 'general' && !findMonitoredSite(settings.sites, targetUrl)) {
+        throw new Error('Cette URL ne correspond à aucun site surveillé.');
+      }
       await saveNavigationState(state);
       return challengePayload({
         ...existing,
@@ -114,6 +116,8 @@ async function openChallenge(tabId, targetUrl) {
     }
   }
 
+  const site = findMonitoredSite(settings.sites, targetUrl);
+  if (!site) throw new Error('Cette URL ne correspond à aucun site surveillé.');
   const previousAuthorization = state.authorizations[tabId];
   if (previousAuthorization) {
     delete state.authorizations[tabId];
@@ -128,6 +132,7 @@ async function openChallenge(tabId, targetUrl) {
     id: crypto.randomUUID(),
     tabId,
     targetUrl,
+    kind: 'site',
     siteDomain: site.domain,
     challengeId: challenge.id,
     challengeTitle: challenge.title,
@@ -167,6 +172,31 @@ async function startChallenge(tabId) {
   return challengePayload(pending, settings);
 }
 
+async function anotherChallenge(tabId) {
+  const state = await getNavigationState();
+  const pending = state.pending[tabId];
+  if (!pending || pending.status !== 'pending') {
+    throw new Error('Vous ne pouvez pas changer de défi à cette étape.');
+  }
+  const settings = await getSettings();
+  const challenges = await getChallenges();
+  const selectable = getSelectableChallenges(challenges, settings)
+    .filter(challenge => challenge.id !== pending.challengeId);
+  if (!selectable.length) throw new Error('Aucune autre activité n’est disponible.');
+  const challenge = selectable[Math.floor(Math.random() * selectable.length)];
+  Object.assign(pending, {
+    challengeId: challenge.id,
+    challengeTitle: challenge.title,
+    description: challenge.description,
+    quantity: challenge.quantity,
+    durationMinutes: challenge.durationMinutes,
+    category: challenge.category
+  });
+  await saveNavigationState(state);
+  await saveStats(recordProposal(await getStats(), Date.now()));
+  return challengePayload(pending, settings);
+}
+
 async function completeChallenge(tabId) {
   const state = await getNavigationState();
   const pending = state.pending[tabId];
@@ -182,6 +212,14 @@ async function completeChallenge(tabId) {
   await saveStats(result.stats);
   pending.status = 'completed';
   pending.completedAt = now;
+  if (pending.kind === 'general') {
+    delete state.pending[tabId];
+    state.browser.accumulatedMs = 0;
+    state.browser.since = null;
+    await saveNavigationState(state);
+    await chrome.tabs.update(tabId, { url: pending.targetUrl });
+    return { status: 'general-completed', targetUrl: pending.targetUrl };
+  }
   await saveNavigationState(state);
   return challengePayload(pending, settings);
 }
@@ -235,6 +273,43 @@ async function chooseRelaxation(tabId, value) {
   return { status: 'authorized', targetUrl: pending.targetUrl, remainingMs: durationMs };
 }
 
+async function openGeneralPause(tabId, targetUrl) {
+  if (!Number.isInteger(tabId) || !isHttpUrl(targetUrl)) return;
+  const state = await getNavigationState();
+  if (Object.keys(state.pending).length) return;
+  const settings = await getSettings();
+  if (!settings.generalPause.enabled) return;
+  const challenges = await getChallenges();
+  const selectable = getSelectableChallenges(challenges, settings);
+  if (!selectable.length) return;
+  const challenge = selectable[Math.floor(Math.random() * selectable.length)];
+  const pending = {
+    id: crypto.randomUUID(),
+    tabId,
+    targetUrl,
+    kind: 'general',
+    siteDomain: null,
+    challengeId: challenge.id,
+    challengeTitle: challenge.title,
+    description: challenge.description,
+    quantity: challenge.quantity,
+    durationMinutes: challenge.durationMinutes,
+    category: challenge.category,
+    status: 'pending',
+    createdAt: Date.now(),
+    startedAt: null,
+    endsAt: null,
+    completedAt: null,
+    historyId: null
+  };
+  state.pending[tabId] = pending;
+  state.tracking = null;
+  state.browser.since = null;
+  await saveNavigationState(state);
+  await saveStats(recordAttempt(await getStats(), Date.now()));
+  await chrome.tabs.update(tabId, { url: challengePageUrl(targetUrl) });
+}
+
 async function getInterfaceState() {
   const [settings, stats, challenges, navigation] = await Promise.all([
     getSettings(),
@@ -248,16 +323,23 @@ async function getInterfaceState() {
     challenges: challenges || [],
     navigation: {
       pendingCount: Object.keys(navigation.pending).length,
-      authorizations: navigation.authorizations
+      authorizations: navigation.authorizations,
+      browser: navigation.browser
     }
   };
 }
 
 async function updateSettings(payload) {
+  if (!payload || typeof payload !== 'object') throw new Error('Paramètres invalides.');
   const next = normalizeSettings(payload);
   await saveSettings(next);
+  const redirects = [];
 
   if (next.enabled === false) {
+    const state = await getNavigationState();
+    for (const pending of Object.values(state.pending)) {
+      redirects.push({ tabId: pending.tabId, url: pending.targetUrl });
+    }
     const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
     if (sessionRules.length) {
       await chrome.declarativeNetRequest.updateSessionRules({
@@ -279,13 +361,23 @@ async function updateSettings(payload) {
       }
     }
     for (const [tabId, pending] of Object.entries(state.pending)) {
-      const monitored = next.sites.some(site =>
-        site.enabled !== false && domainMatches(pending.siteDomain, site.domain)
-      );
+      const monitored = pending.kind === 'general'
+        ? next.generalPause.enabled
+        : next.sites.some(site => site.enabled !== false && domainMatches(pending.siteDomain, site.domain));
       if (!monitored) {
+        if (pending.kind === 'general') {
+          state.browser.accumulatedMs = 0;
+          state.browser.since = null;
+        }
         delete state.pending[tabId];
         changed = true;
+        redirects.push({ tabId: Number(tabId), url: pending.targetUrl });
       }
+    }
+    if (!next.generalPause.enabled) {
+      state.browser.accumulatedMs = 0;
+      state.browser.since = null;
+      changed = true;
     }
     if (state.tracking && !state.authorizations[state.tracking.tabId]) {
       state.tracking = null;
@@ -295,6 +387,9 @@ async function updateSettings(payload) {
   }
 
   await rebuildDynamicRules(next);
+  for (const redirect of redirects) {
+    await chrome.tabs.update(redirect.tabId, { url: redirect.url }).catch(() => {});
+  }
   await syncTracker();
   return next;
 }
@@ -329,6 +424,7 @@ async function handleMessage(message, sender) {
   if (message.type === 'CHALLENGE_OPEN') return openChallenge(tabId, message.targetUrl);
   if (message.type === 'CHALLENGE_START') return startChallenge(tabId);
   if (message.type === 'CHALLENGE_COMPLETE') return completeChallenge(tabId);
+  if (message.type === 'CHALLENGE_ANOTHER') return anotherChallenge(tabId);
   if (message.type === 'RELAXATION_CHOOSE') return chooseRelaxation(tabId, message.minutes);
   throw new Error('Message inconnu.');
 }
@@ -342,6 +438,12 @@ function settleTracking(state, now) {
   const elapsed = Math.max(0, now - tracking.since);
   authorization.remainingMs = Math.max(0, Number(authorization.remainingMs || 0) - elapsed);
   return authorization.remainingMs <= 0 ? [authorization] : [];
+}
+
+function settleBrowserTracking(state, now) {
+  if (!state.browser?.since) return;
+  state.browser.accumulatedMs += Math.max(0, now - state.browser.since);
+  state.browser.since = null;
 }
 
 async function getActiveTab() {
@@ -367,13 +469,16 @@ async function expireAuthorization(authorization) {
   const tab = await chrome.tabs.get(authorization.tabId).catch(() => null);
   if (!tab) return;
   const targetUrl = isHttpUrl(tab.url) ? tab.url : authorization.targetUrl;
+  await openChallenge(authorization.tabId, targetUrl).catch(() => {});
   await chrome.tabs.update(authorization.tabId, { url: challengePageUrl(targetUrl) }).catch(() => {});
 }
 
 async function syncTracker() {
   const now = Date.now();
   const state = await getNavigationState();
+  const settings = await getSettings();
   const expired = settleTracking(state, now);
+  settleBrowserTracking(state, now);
   const tab = await getActiveTab();
   const idleState = await getIdleState();
   let tracking = null;
@@ -389,16 +494,34 @@ async function syncTracker() {
     }
   }
 
+  const hasPending = Object.keys(state.pending).length > 0;
+  const canTrackBrowser = tab && Number.isInteger(tab.id) && isHttpUrl(tab.url) && idleState === 'active';
+  const generalEnabled = settings.enabled !== false && settings.generalPause.enabled;
+  const thresholdMs = settings.generalPause.thresholdMinutes * 60_000;
+  const generalDue = generalEnabled && !hasPending && !expired.length && canTrackBrowser &&
+    state.browser.accumulatedMs >= thresholdMs;
+  const shouldTrackBrowser = generalEnabled && canTrackBrowser && !hasPending && !expired.length && !generalDue;
+  state.browser.since = shouldTrackBrowser ? now : null;
+
   for (const authorization of expired) delete state.authorizations[authorization.tabId];
   state.tracking = tracking;
   await saveNavigationState(state);
   for (const authorization of expired) await expireAuthorization(authorization);
+  if (expired.length) return;
+  if (generalDue) await openGeneralPause(tab.id, tab.url);
 }
 
 async function cleanupTab(tabId) {
   const state = await getNavigationState();
-  settleTracking(state, Date.now());
+  const now = Date.now();
+  settleTracking(state, now);
+  settleBrowserTracking(state, now);
   const authorization = state.authorizations[tabId];
+  const pending = state.pending[tabId];
+  if (pending?.kind === 'general') {
+    state.browser.accumulatedMs = 0;
+    state.browser.since = null;
+  }
   delete state.authorizations[tabId];
   delete state.pending[tabId];
   if (state.tracking?.tabId === tabId) state.tracking = null;

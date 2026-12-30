@@ -27,6 +27,22 @@
           <select id="default-duration"></select>
         </label>
       </div>
+      <div class="form-grid">
+        <label class="inline wide"><input id="general-pause-enabled" type="checkbox"> Activer la pause générale Chrome</label>
+        <label>Seuil de pause générale
+          <select id="general-pause-threshold">
+            <option value="20">20 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45" selected>45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+            <option value="custom">Durée personnalisée</option>
+          </select>
+        </label>
+        <label id="general-pause-custom-wrap" hidden>Durée personnalisée (minutes)
+          <input id="general-pause-custom" type="number" min="1" max="1440" value="45">
+        </label>
+      </div>
       <h3>Catégories de défis actives</h3>
       <div id="categories" class="categories"></div>
       <div class="actions"><button id="save-settings" type="button">Enregistrer les paramètres</button></div>
