@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getSelectableChallenges, normalizeChallengeLibrary } from '../challenge-library.js';
+import { getSelectableChallenges, isOfflineChallenge, normalizeChallengeLibrary, selectChallenge } from '../challenge-library.js';
 
 const challenges = [
   { id: 'a', title: 'Lire', description: 'Lire un livre', quantity: '1 page', durationMinutes: 5, categoryId: 'lecture', category: 'Lecture', active: true },
@@ -20,4 +20,29 @@ test('la bibliothèque est validée et normalisée', () => {
   assert.throws(() => normalizeChallengeLibrary([challenges[0], challenges[0]]), /dupliqué/);
   assert.throws(() => normalizeChallengeLibrary([{ ...challenges[0], durationMinutes: 0 }]), /durée/);
   assert.throws(() => normalizeChallengeLibrary([{ ...challenges[0], categoryId: 'inconnue' }]), /Catégorie/);
+});
+
+test('le tirage évite de proposer deux fois le même défi consécutivement', () => {
+  const selected = selectChallenge(challenges, { disabledCategories: [] }, 'a');
+  assert.equal(selected.id, 'b');
+});
+
+test('les anciennes activités numériques sont exclues du tirage', () => {
+  assert.equal(isOfflineChallenge({ title: 'Lire un livre', description: 'Activité hors écran' }), true);
+  assert.equal(isOfflineChallenge({ title: 'Regarder une vidéo', description: 'Sur Internet' }), false);
+  assert.deepEqual(getSelectableChallenges([
+    ...challenges,
+    { id: 'online', title: 'Consulter une documentation en ligne', description: '', active: true }
+  ], { disabledCategories: [] }).some(challenge => challenge.id === 'online'), false);
+});
+
+test('la bibliothèque personnelle refuse les activités numériques', () => {
+  assert.throws(
+    () => normalizeChallengeLibrary([{ ...challenges[0], title: 'Regarder une vidéo éducative' }]),
+    /sans écran/
+  );
+  assert.throws(
+    () => normalizeChallengeLibrary([{ ...challenges[0], title: 'Consulter une carte numérique' }]),
+    /sans écran/
+  );
 });

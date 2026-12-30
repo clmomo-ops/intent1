@@ -5,6 +5,22 @@ let current = null;
 let ticker = null;
 let selectedMinutes = 30;
 
+const CATEGORY_ICONS = {
+  lecture: '📚',
+  etudes: '✏️',
+  outdoor: '🏔️',
+  mecanique: '⚙️',
+  culture: '🏛️',
+  sport: '👟',
+  menage: '🧺',
+  creativite: '🎨',
+  deconnexion: '🌿',
+  social: '💬',
+  apprentissage: '📒',
+  organisation: '🗂️',
+  curiosite: '🔎'
+};
+
 function send(type, data = {}) {
   return new Promise(resolve => {
     try {
@@ -120,6 +136,7 @@ function render(data) {
   $('challenge-quantity').textContent = data.challenge.quantity;
   $('challenge-duration').textContent = `${data.challenge.durationMinutes} min`;
   $('challenge-category').textContent = data.challenge.category;
+  $('offline-icon').textContent = CATEGORY_ICONS[data.challenge.categoryId] || '🌿';
   $('challenge').hidden = false;
   $('redirect').hidden = true;
 

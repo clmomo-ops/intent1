@@ -1,10 +1,38 @@
 import { categoryLabel, isCategoryId } from './categories.js';
 
+const SCREEN_ACTIVITY_PATTERN = /internet|vidéo|ordinateur|smartphone|tablette|télévision|application|logiciel|moteur de recherche|documentation en ligne|carte numérique|site web|site internet/i;
+
+export function isOfflineChallenge(challenge) {
+  const text = `${challenge?.title || ''} ${challenge?.description || ''}`.replace(
+    /sans\s+(?:(?:un|une|aucun|aucune)\s+)?(?:écran|ordinateur|smartphone|téléphone|tablette|télévision|vidéo|console)/gi,
+    ''
+  );
+  return !SCREEN_ACTIVITY_PATTERN.test(text);
+}
+
 export function getSelectableChallenges(challenges, settings) {
   const disabledCategories = new Set(settings?.disabledCategories || []);
   return (challenges || []).filter(challenge =>
-    challenge.active !== false && !disabledCategories.has(challenge.categoryId)
+    challenge.active !== false &&
+    !disabledCategories.has(challenge.categoryId) &&
+    isOfflineChallenge(challenge)
   );
+}
+
+export function selectChallenge(challenges, settings, previousId = null) {
+  const selectable = getSelectableChallenges(challenges, settings);
+  if (!selectable.length) return null;
+  const candidates = selectable.length > 1
+    ? selectable.filter(challenge => challenge.id !== previousId)
+    : selectable;
+  const pool = candidates.length ? candidates : selectable;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function assertOfflineChallenge(title, description) {
+  if (!isOfflineChallenge({ title, description })) {
+    throw new Error(`Le défi « ${title} » doit être réalisable sans écran.`);
+  }
 }
 
 export function normalizeChallengeLibrary(input) {
@@ -24,6 +52,7 @@ export function normalizeChallengeLibrary(input) {
     if (!title || !description || !quantity) {
       throw new Error(`Le défi ${index + 1} doit avoir un titre, une description et une quantité.`);
     }
+    assertOfflineChallenge(title, description);
     if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440) {
       throw new Error(`La durée du défi « ${title} » est invalide.`);
     }

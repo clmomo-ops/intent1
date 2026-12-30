@@ -1,4 +1,4 @@
-import { getSelectableChallenges, normalizeChallengeLibrary } from './challenge-library.js';
+import { isOfflineChallenge, normalizeChallengeLibrary, selectChallenge } from './challenge-library.js';
 import { domainMatches, findMonitoredSite, hostnameOf, isHttpUrl } from './domains.js';
 import { buildAuthorizationRule, buildRedirectRules } from './rules.js';
 import { isValidRelaxationMinutes, minimumDurationMs } from './timer.js';
@@ -83,7 +83,8 @@ function challengePayload(pending, settings) {
       description: pending.description,
       quantity: pending.quantity,
       durationMinutes: pending.durationMinutes,
-      category: pending.category
+      category: pending.category,
+      categoryId: pending.categoryId
     },
     relaxationDurations: settings.relaxationDurations,
     defaultRelaxationMinutes: settings.defaultRelaxationMinutes
@@ -111,7 +112,8 @@ async function openChallenge(tabId, targetUrl) {
         description: challenge.description,
         quantity: challenge.quantity,
         durationMinutes: challenge.durationMinutes,
-        category: challenge.category
+        category: challenge.category,
+        categoryId: challenge.categoryId
       }, settings);
     }
   }
@@ -125,9 +127,9 @@ async function openChallenge(tabId, targetUrl) {
     await removeSessionRule(previousAuthorization.ruleId);
   }
 
-  const selectableChallenges = getSelectableChallenges(challenges, settings);
-  if (!selectableChallenges.length) throw new Error('Aucun défi actif n’est disponible.');
-  const challenge = selectableChallenges[Math.floor(Math.random() * selectableChallenges.length)];
+  const challenge = selectChallenge(challenges, settings, state.lastChallengeId);
+  if (!challenge) throw new Error('Aucun défi actif n’est disponible.');
+  state.lastChallengeId = challenge.id;
   const pending = {
     id: crypto.randomUUID(),
     tabId,
@@ -140,6 +142,7 @@ async function openChallenge(tabId, targetUrl) {
     quantity: challenge.quantity,
     durationMinutes: challenge.durationMinutes,
     category: challenge.category,
+    categoryId: challenge.categoryId,
     status: 'pending',
     createdAt: now,
     startedAt: null,
@@ -180,17 +183,17 @@ async function anotherChallenge(tabId) {
   }
   const settings = await getSettings();
   const challenges = await getChallenges();
-  const selectable = getSelectableChallenges(challenges, settings)
-    .filter(challenge => challenge.id !== pending.challengeId);
-  if (!selectable.length) throw new Error('Aucune autre activité n’est disponible.');
-  const challenge = selectable[Math.floor(Math.random() * selectable.length)];
+  const challenge = selectChallenge(challenges, settings, pending.challengeId);
+  if (!challenge) throw new Error('Aucune autre activité n’est disponible.');
+  state.lastChallengeId = challenge.id;
   Object.assign(pending, {
     challengeId: challenge.id,
     challengeTitle: challenge.title,
     description: challenge.description,
     quantity: challenge.quantity,
     durationMinutes: challenge.durationMinutes,
-    category: challenge.category
+    category: challenge.category,
+    categoryId: challenge.categoryId
   });
   await saveNavigationState(state);
   await saveStats(recordProposal(await getStats(), Date.now()));
@@ -280,9 +283,9 @@ async function openGeneralPause(tabId, targetUrl) {
   const settings = await getSettings();
   if (!settings.generalPause.enabled) return;
   const challenges = await getChallenges();
-  const selectable = getSelectableChallenges(challenges, settings);
-  if (!selectable.length) return;
-  const challenge = selectable[Math.floor(Math.random() * selectable.length)];
+  const challenge = selectChallenge(challenges, settings, state.lastChallengeId);
+  if (!challenge) return;
+  state.lastChallengeId = challenge.id;
   const pending = {
     id: crypto.randomUUID(),
     tabId,
@@ -295,6 +298,7 @@ async function openGeneralPause(tabId, targetUrl) {
     quantity: challenge.quantity,
     durationMinutes: challenge.durationMinutes,
     category: challenge.category,
+    categoryId: challenge.categoryId,
     status: 'pending',
     createdAt: Date.now(),
     startedAt: null,
@@ -535,6 +539,14 @@ async function initializeExtension({ resetSession = false } = {}) {
   if (!challenges) {
     challenges = await loadDefaultChallenges();
     await saveChallenges(challenges);
+  } else {
+    const offlineChallenges = challenges.filter(isOfflineChallenge);
+    if (offlineChallenges.length !== challenges.length) {
+      const defaults = await loadDefaultChallenges();
+      const personalOffline = offlineChallenges.filter(challenge => String(challenge.id).startsWith('custom-'));
+      challenges = [...defaults, ...personalOffline];
+      await saveChallenges(challenges);
+    }
   }
   await rebuildDynamicRules(settings);
 

@@ -31,7 +31,13 @@ const STATS_KEY = 'stats';
 const NAVIGATION_KEY = 'navigation';
 
 export function emptyNavigationState() {
-  return { pending: {}, authorizations: {}, tracking: null, browser: { accumulatedMs: 0, since: null } };
+  return {
+    pending: {},
+    authorizations: {},
+    tracking: null,
+    browser: { accumulatedMs: 0, since: null },
+    lastChallengeId: null
+  };
 }
 
 export function normalizeSettings(settings) {
@@ -132,7 +138,8 @@ export async function getNavigationState() {
     browser: {
       accumulatedMs: Math.max(0, Number(browser.accumulatedMs) || 0),
       since: Number.isFinite(browser.since) ? browser.since : null
-    }
+    },
+    lastChallengeId: typeof state.lastChallengeId === 'string' ? state.lastChallengeId : null
   };
 }
 

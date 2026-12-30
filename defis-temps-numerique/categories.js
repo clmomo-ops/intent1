@@ -1,15 +1,17 @@
 export const CATEGORIES = [
   { id: 'lecture', label: 'Lecture' },
-  { id: 'culture', label: 'Culture générale' },
-  { id: 'etudes', label: 'Études et exercices' },
-  { id: 'apprentissage', label: 'Apprentissage' },
+  { id: 'etudes', label: 'Études et apprentissage sur papier' },
+  { id: 'outdoor', label: 'Montagne et outdoor' },
+  { id: 'mecanique', label: 'Conception mécanique et innovation' },
+  { id: 'culture', label: 'Culture générale et réflexion' },
   { id: 'sport', label: 'Sport et mouvement' },
-  { id: 'organisation', label: 'Organisation' },
-  { id: 'menage', label: 'Rangement et vie quotidienne' },
-  { id: 'creativite', label: 'Créativité' },
+  { id: 'menage', label: 'Vie quotidienne et activités pratiques' },
+  { id: 'creativite', label: 'Créativité et activités manuelles' },
   { id: 'deconnexion', label: 'Déconnexion et repos' },
-  { id: 'curiosite', label: 'Curiosité et découverte' },
-  { id: 'social', label: 'Relations sociales' }
+  { id: 'social', label: 'Relations et vie sociale' },
+  { id: 'apprentissage', label: 'Apprentissage' },
+  { id: 'organisation', label: 'Organisation' },
+  { id: 'curiosite', label: 'Curiosité et découverte' }
 ];
 
 export function categoryLabel(categoryId) {
